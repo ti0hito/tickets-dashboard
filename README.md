@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 💻 Nekomura Dashboard
 
-## Getting Started
+Este é o painel administrativo para o sistema **Nekomura Ticket**. Aqui você pode configurar visualmente todos os aspectos do seu bot de tickets.
 
-First, run the development server:
+## 🚀 Funcionalidades
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Design de Embed**: Personalize título, descrição, cores e imagens com preview em tempo real.
+- **Gestão de Categorias**: Crie e organize categorias com suporte a Drag and Drop.
+- **Configuração de Modais**: Adicione perguntas com tipos avançados (Radio, Checkbox, File Upload).
+- **Configurações Técnicas**: Gerencie IDs de canais, cargos de suporte e permissões administrativas.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🛠️ Tecnologias
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Framework**: Next.js 16 (App Router)
+- **UI**: Tailwind CSS, Shadcn/UI, Lucide React
+- **Animações**: Framer Motion
+- **Drag & Drop**: @dnd-kit
+- **Banco de Dados**: MongoDB via Mongoose
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 📦 Como rodar localmente
 
-## Learn More
+1. Certifique-se de que as dependências da raiz do projeto foram instaladas.
+2. Dentro desta pasta (`/dashboard`), instale as dependências:
+   ```bash
+   npm install
+   ```
+3. Configure o arquivo `.env` com a sua URI do MongoDB.
+4. Inicie o servidor:
+   ```bash
+   npm run dev
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+## 📄 Licença
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+Parte do projeto [Nekomura Ticket System](../README.md).

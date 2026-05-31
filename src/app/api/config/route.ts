@@ -1,0 +1,85 @@
+import { NextResponse } from "next/server";
+import dbConnect from "@/lib/db";
+import { TicketConfig } from "@/models/TicketConfig";
+import { getSession } from "@/lib/auth";
+
+export async function GET(request: Request) {
+  await dbConnect();
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { searchParams } = new URL(request.url);
+  const guildId = searchParams.get("guildId");
+  const panelId = searchParams.get("panelId");
+
+  try {
+    if (panelId && guildId) {
+      const config = await TicketConfig.findOne({ guildId, panelId });
+      return NextResponse.json(config);
+    } else if (guildId) {
+      const configs = await TicketConfig.find({ guildId });
+      return NextResponse.json(configs);
+    }
+    return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json({ error: "Failed to fetch config" }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  await dbConnect();
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  try {
+    const body = await request.json();
+    const { _id, __v, ...updateData } = body;
+    
+    if (!updateData.guildId) {
+      return NextResponse.json({ error: "guildId is required" }, { status: 400 });
+    }
+
+    // Ensure panelId and panelName have defaults if missing
+    updateData.panelId = updateData.panelId || "main";
+    updateData.panelName = updateData.panelName || "Principal";
+
+    const config = await TicketConfig.findOneAndUpdate(
+      { guildId: updateData.guildId, panelId: updateData.panelId },
+      updateData,
+      { 
+        upsert: true, 
+        returnDocument: "after",
+        runValidators: true 
+      }
+    );
+    
+    return NextResponse.json(config);
+  } catch (error: any) {
+    console.error("Error updating config:", error);
+    return NextResponse.json({ 
+      error: "Failed to update config", 
+      details: error.message 
+    }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  await dbConnect();
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { searchParams } = new URL(request.url);
+  const guildId = searchParams.get("guildId");
+  const panelId = searchParams.get("panelId");
+
+  if (!guildId || !panelId) {
+    return NextResponse.json({ error: "guildId and panelId are required" }, { status: 400 });
+  }
+
+  try {
+    await TicketConfig.findOneAndDelete({ guildId, panelId });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: "Failed to delete config" }, { status: 500 });
+  }
+}

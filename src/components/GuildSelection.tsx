@@ -1,0 +1,120 @@
+"use client";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Bot, ChevronRight, LogOut, ShieldCheck, Server } from "lucide-react";
+import { motion } from "framer-motion";
+
+interface Guild {
+  id: string;
+  name: string;
+  icon: string | null;
+}
+
+interface GuildSelectionProps {
+  guilds: Guild[];
+  onSelect: (guildId: string) => void;
+  user: any;
+}
+
+export default function GuildSelection({ guilds, onSelect, user }: GuildSelectionProps) {
+  return (
+    <div className="relative flex items-center justify-center min-h-screen bg-[#09090b] overflow-hidden p-6">
+      {/* Background Orbs */}
+      <div className="absolute top-0 -left-4 w-72 h-72 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob" />
+      <div className="absolute top-0 -right-4 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-2000" />
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-2xl z-10"
+      >
+        <Card className="border-zinc-800/50 bg-zinc-900/50 backdrop-blur-xl text-zinc-100 shadow-2xl">
+          <CardHeader className="flex flex-row items-center justify-between border-b border-zinc-800/50 pb-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
+                <Bot className="w-8 h-8 text-indigo-500" />
+              </div>
+              <div>
+                <CardTitle className="text-2xl font-bold tracking-tight">Seus Servidores</CardTitle>
+                <CardDescription className="text-zinc-400">
+                  Selecione um servidor para gerenciar os tickets.
+                </CardDescription>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-3 bg-zinc-950/50 p-2 rounded-xl border border-zinc-800/50">
+              <img 
+                src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`} 
+                className="w-8 h-8 rounded-full border border-zinc-800" 
+                alt={user.username}
+              />
+              <div className="flex flex-col items-start pr-2">
+                <span className="text-xs font-bold leading-none">{user.username}</span>
+                <a href="/api/auth/logout" className="text-[10px] text-red-400 hover:text-red-300 transition-colors mt-1 flex items-center gap-1">
+                  <LogOut className="w-2.5 h-2.5" /> Sair
+                </a>
+              </div>
+            </div>
+          </CardHeader>
+          
+          <CardContent className="pt-6">
+            <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+              {guilds.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-zinc-500">
+                  <Server className="w-12 h-12 mb-4 opacity-20" />
+                  <p className="text-sm">Nenhum servidor encontrado com o bot adicionado.</p>
+                  <Button variant="link" className="text-indigo-400 mt-2">
+                    Adicionar Bot a um Servidor
+                  </Button>
+                </div>
+              ) : (
+                guilds.map((guild) => (
+                  <button
+                    key={guild.id}
+                    onClick={() => onSelect(guild.id)}
+                    className="flex items-center justify-between p-4 rounded-xl bg-zinc-950/30 border border-zinc-800/50 hover:bg-zinc-800/50 hover:border-indigo-500/50 transition-all group"
+                  >
+                    <div className="flex items-center gap-4">
+                      {guild.icon ? (
+                        <img 
+                          src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png`} 
+                          className="w-12 h-12 rounded-2xl shadow-lg group-hover:scale-105 transition-transform" 
+                          alt={guild.name}
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center group-hover:scale-105 transition-transform shadow-lg">
+                          <span className="text-lg font-bold text-zinc-500">
+                            {guild.name.charAt(0)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex flex-col items-start">
+                        <span className="font-bold text-zinc-200 group-hover:text-white transition-colors">
+                          {guild.name}
+                        </span>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <ShieldCheck className="w-3 h-3 text-emerald-500" />
+                          <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-medium">Administrador</span>
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
+                  </button>
+                ))
+              )}
+            </div>
+            
+            <div className="mt-8 pt-6 border-t border-zinc-800/50 flex justify-center">
+              <p className="text-xs text-zinc-500 flex items-center gap-2">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Apenas servidores onde você tem permissão administrativa são exibidos.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  );
+}
