@@ -46,35 +46,37 @@ export async function POST(request: Request) {
     // Clean up categories to ensure they match the schema
     if (updateData.categories) {
       updateData.categories = updateData.categories.map((cat: any) => ({
-        id: cat.id || Math.random().toString(36).substr(2, 9),
-        name: cat.name || "",
-        description: cat.description || "",
-        emoji: cat.emoji || "🎫",
-        roleId: cat.roleId || "",
+        id: String(cat.id || Math.random().toString(36).substr(2, 9)),
+        name: String(cat.name || ""),
+        description: String(cat.description || ""),
+        emoji: String(cat.emoji || "🎫"),
+        roleId: String(cat.roleId || ""),
         questions: (cat.questions || []).map((q: any) => ({
-          label: q.label || "",
-          placeholder: q.placeholder || "",
-          style: q.style || "short",
-          required: q.required ?? true,
-          minValues: q.minValues || 0,
-          maxValues: q.maxValues || 0,
+          label: String(q.label || ""),
+          placeholder: String(q.placeholder || ""),
+          style: String(q.style || "short"),
+          required: Boolean(q.required),
+          minValues: Number(q.minValues) || 0,
+          maxValues: Number(q.maxValues) || 0,
           options: (q.options || []).map((opt: any) => ({
-            label: opt.label || "",
-            value: opt.value || ""
+            label: String(opt.label || ""),
+            value: String(opt.value || "")
           }))
         }))
       }));
     }
 
-    const config = await TicketConfig.findOneAndUpdate(
+    // Usar updateOne para garantir substituição total e evitar problemas de merge do findOneAndUpdate
+    await TicketConfig.updateOne(
       { guildId: updateData.guildId, panelId: updateData.panelId },
       { $set: updateData },
-      { 
-        upsert: true, 
-        new: true,
-        runValidators: false 
-      }
+      { upsert: true }
     );
+
+    const config = await TicketConfig.findOne({ 
+      guildId: updateData.guildId, 
+      panelId: updateData.panelId 
+    });
     
     return NextResponse.json(config);
   } catch (error: any) {
