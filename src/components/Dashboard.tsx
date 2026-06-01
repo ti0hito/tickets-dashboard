@@ -910,7 +910,7 @@ export default function Dashboard({ user }: { user: any }) {
             <div className="h-6 w-px bg-zinc-800" />
 
             <div className="flex items-center gap-3">
-              <Bot className="w-8 h-8 text-indigo-500" />
+              <img src="https://i.imgur.com/8yhxfpq.png" className="w-8 h-8" />
               <span className="font-bold text-lg tracking-tight hidden sm:inline">Nekomura <span className="text-indigo-500">Tickets</span></span>
             </div>
           </div>

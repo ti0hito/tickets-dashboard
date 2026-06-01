@@ -26,7 +26,7 @@ export default function LoginPage() {
           <CardHeader className="text-center pb-2">
             <div className="flex justify-center mb-4">
               <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
-                <Bot className="w-8 h-8 text-indigo-500" />
+                <img src="https://i.imgur.com/8yhxfpq.png" className="w-8 h-8" />
               </div>
             </div>
             <CardTitle className="text-2xl font-bold tracking-tight">Nekomura Ticket</CardTitle>

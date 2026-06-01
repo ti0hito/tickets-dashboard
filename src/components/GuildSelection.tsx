@@ -34,7 +34,7 @@ export default function GuildSelection({ guilds, onSelect, user }: GuildSelectio
           <CardHeader className="flex flex-row items-center justify-between border-b border-zinc-800/50 pb-6">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
-                <Bot className="w-8 h-8 text-indigo-500" />
+                <img src="https://i.imgur.com/8yhxfpq.png" className="w-10 h-10" />
               </div>
               <div>
                 <CardTitle className="text-2xl font-bold tracking-tight">Seus Servidores</CardTitle>
