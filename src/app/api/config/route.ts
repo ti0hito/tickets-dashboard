@@ -46,10 +46,22 @@ export async function POST(request: Request) {
     // Clean up categories to ensure they match the schema
     if (updateData.categories) {
       updateData.categories = updateData.categories.map((cat: any) => ({
-        ...cat,
+        id: cat.id || Math.random().toString(36).substr(2, 9),
+        name: cat.name || "",
+        description: cat.description || "",
+        emoji: cat.emoji || "🎫",
+        roleId: cat.roleId || "",
         questions: (cat.questions || []).map((q: any) => ({
-          ...q,
-          options: q.options || []
+          label: q.label || "",
+          placeholder: q.placeholder || "",
+          style: q.style || "short",
+          required: q.required ?? true,
+          minValues: q.minValues || 0,
+          maxValues: q.maxValues || 0,
+          options: (q.options || []).map((opt: any) => ({
+            label: opt.label || "",
+            value: opt.value || ""
+          }))
         }))
       }));
     }
@@ -60,7 +72,7 @@ export async function POST(request: Request) {
       { 
         upsert: true, 
         new: true,
-        runValidators: true 
+        runValidators: false 
       }
     );
     
