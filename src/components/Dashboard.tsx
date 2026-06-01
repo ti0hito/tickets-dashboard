@@ -8,10 +8,11 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Save, LogOut, Smile, Layout, Settings, Ticket, Eye, MessageSquare, Palette, ShieldCheck, Bot, Send, GripVertical, CheckCircle2, Circle, Download, Upload, FileJson, ChevronRight, ChevronLeft, RotateCcw, Star } from "lucide-react";
+import { Plus, Trash2, Save, LogOut, Smile, Layout, Settings, Ticket, Eye, MessageSquare, Palette, ShieldCheck, Bot, Send, GripVertical, CheckCircle2, Circle, Download, Upload, FileJson, ChevronRight, ChevronLeft, RotateCcw, Star, Search, Hash, User } from "lucide-react";
 import { toast } from "sonner";
 import { ITicketConfig } from "@/models/TicketConfig";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import GuildSelection from "./GuildSelection";
@@ -38,6 +39,121 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 
 // --- Components ---
+
+function HybridSelect({ value, onChange, options, placeholder, icon: Icon, type = "channel" }: any) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [isFocused, setIsFocused] = useState(false);
+
+  const filtered = options.filter((opt: any) => 
+    opt.name.toLowerCase().includes(search.toLowerCase()) || 
+    opt.id.includes(search)
+  );
+
+  const selectedOption = options.find((opt: any) => opt.id === value);
+
+  return (
+    <div className="relative w-full group/hybrid">
+      <div className={cn(
+        "relative flex items-center bg-zinc-950/50 border border-zinc-800 rounded-lg h-10 transition-all overflow-hidden",
+        (isFocused || open) ? "border-indigo-500/50 ring-1 ring-indigo-500/20" : "hover:border-zinc-700"
+      )}>
+        <div className="pl-3 flex items-center justify-center shrink-0">
+          {selectedOption ? (
+            type === "channel" ? <Hash className="w-4 h-4 text-indigo-400" /> : <ShieldCheck className="w-4 h-4" style={{ color: selectedOption.color ? `#${selectedOption.color.toString(16).padStart(6, '0')}` : '#818cf8' }} />
+          ) : (
+            <Icon className="w-4 h-4 text-zinc-500" />
+          )}
+        </div>
+        
+        <div className="relative flex-1 h-full">
+          <input 
+            value={value} 
+            onChange={e => onChange(e.target.value)}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            className={cn(
+              "absolute inset-0 w-full bg-transparent border-none h-full px-3 text-xs font-mono outline-none placeholder:text-zinc-600 text-zinc-200 transition-opacity",
+              (!isFocused && selectedOption) ? "opacity-0" : "opacity-100"
+            )} 
+            placeholder={placeholder || "ID ou selecione..."}
+          />
+          
+          {!isFocused && selectedOption && (
+            <div className="absolute inset-0 flex items-center px-3 pointer-events-none animate-in fade-in duration-200">
+              <span className="text-xs font-medium text-zinc-200 truncate">
+                {selectedOption.name}
+                <span className="ml-2 text-[10px] font-mono text-zinc-500">({value})</span>
+              </span>
+            </div>
+          )}
+        </div>
+
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-full w-10 rounded-none border-l border-zinc-800 hover:bg-zinc-800 text-zinc-500 hover:text-indigo-400 transition-colors"
+            >
+              <ChevronRight className={cn("h-4 w-4 transition-transform", open && "rotate-90")} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[320px] p-0 bg-zinc-900 border-zinc-800 shadow-2xl" align="end" sideOffset={8}>
+            <div className="p-3 border-b border-zinc-800 bg-zinc-950/50">
+              <div className="flex items-center gap-2 px-2 bg-zinc-900 border border-zinc-800 rounded-md focus-within:border-indigo-500/50 transition-colors">
+                <Search className="w-3.5 h-3.5 text-zinc-500" />
+                <input
+                  className="flex h-8 w-full bg-transparent py-2 text-xs outline-none placeholder:text-zinc-600 text-zinc-200"
+                  placeholder={`Buscar ${type === "channel" ? "canal" : "cargo"}...`}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  autoFocus
+                />
+              </div>
+            </div>
+            <div className="max-h-[250px] overflow-y-auto p-1 custom-scrollbar">
+              {filtered.length === 0 ? (
+                <div className="py-8 text-center text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Nenhum resultado</div>
+              ) : (
+                filtered.map((opt: any) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => {
+                      onChange(opt.id);
+                      setOpen(false);
+                      setSearch("");
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-all hover:bg-zinc-800 group/item",
+                      value === opt.id ? "bg-indigo-500/10 text-indigo-400" : "text-zinc-300"
+                    )}
+                  >
+                    <div className="shrink-0">
+                      {type === "channel" ? (
+                        <Hash className="w-3.5 h-3.5 opacity-40 group-hover/item:opacity-100 transition-opacity" />
+                      ) : (
+                        <ShieldCheck 
+                          className="w-3.5 h-3.5 opacity-40 group-hover/item:opacity-100 transition-opacity" 
+                          style={{ color: opt.color ? `#${opt.color.toString(16).padStart(6, '0')}` : undefined }} 
+                        />
+                      )}
+                    </div>
+                    <div className="flex flex-col items-start overflow-hidden py-0.5">
+                      <span className="truncate font-medium text-xs">{opt.name}</span>
+                      <span className="text-[9px] font-mono opacity-30 group-hover/item:opacity-60">{opt.id}</span>
+                    </div>
+                    {value === opt.id && <CheckCircle2 className="ml-auto w-3.5 h-3.5 text-indigo-500" />}
+                  </button>
+                ))
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+    </div>
+  );
+}
 
 function SortableItem({ id, children, handle = false }: { id: string, children: React.ReactNode, handle?: boolean }) {
   const {
@@ -309,7 +425,8 @@ function CategoryCard({
   setEmojiSearch,
   filteredServerEmojis,
   filteredCommonEmojis,
-  dragHandleProps
+  dragHandleProps,
+  serverRoles = []
 }: any) {
   return (
     <motion.div 
@@ -402,8 +519,8 @@ function CategoryCard({
             </div>
 
             <div className="flex-1 space-y-4">
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1 space-y-1.5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Nome</Label>
                   <Input 
                     value={cat.name} 
@@ -415,7 +532,7 @@ function CategoryCard({
                     className="bg-zinc-950/50 border-zinc-800 h-10"
                   />
                 </div>
-                <div className="flex-1 space-y-1.5">
+                <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Emoji (ID)</Label>
                   <Input 
                     value={cat.emoji} 
@@ -428,17 +545,19 @@ function CategoryCard({
                     placeholder="<:emoji:id>"
                   />
                 </div>
-                <div className="flex-1 space-y-1.5">
-                  <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Cargo ou User de Suporte (ID)</Label>
-                  <Input 
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Cargo ou User de Suporte</Label>
+                  <HybridSelect 
                     value={cat.roleId || ""} 
-                    onChange={e => {
+                    onChange={(v: string) => {
                       const newCats = [...(config.categories || [])];
-                      newCats[index].roleId = e.target.value;
+                      newCats[index].roleId = v;
                       setConfig({...config, categories: newCats});
                     }}
-                    className="bg-zinc-950/50 border-zinc-800 h-10 font-mono"
-                    placeholder="ID do cargo ou usuário para pingar"
+                    options={serverRoles}
+                    placeholder="Selecione um cargo..."
+                    type="role"
+                    icon={ShieldCheck}
                   />
                 </div>
               </div>
@@ -553,6 +672,8 @@ export default function Dashboard({ user }: { user: any }) {
   const [config, setConfig] = useState<Partial<ITicketConfig>>(DEFAULT_CONFIG);
   
   const [emojis, setEmojis] = useState<any[]>([]);
+  const [serverChannels, setServerChannels] = useState<any[]>([]);
+  const [serverRoles, setServerRoles] = useState<any[]>([]);
   const [emojiSearch, setEmojiSearch] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -637,6 +758,8 @@ export default function Dashboard({ user }: { user: any }) {
     setIsGuildSelected(true);
     fetchPanels(guildId);
     fetchEmojis(guildId);
+    fetchChannels(guildId);
+    fetchRoles(guildId);
   };
 
   const handlePanelChange = (panelId: string, panelsList = panels) => {
@@ -657,6 +780,26 @@ export default function Dashboard({ user }: { user: any }) {
       if (Array.isArray(data)) setEmojis(data);
     } catch (error) {
       console.error("Failed to fetch emojis");
+    }
+  };
+
+  const fetchChannels = async (guildId: string) => {
+    try {
+      const res = await fetch(`/api/channels?guildId=${guildId}`);
+      const data = await res.json();
+      if (Array.isArray(data)) setServerChannels(data);
+    } catch (error) {
+      console.error("Failed to fetch channels");
+    }
+  };
+
+  const fetchRoles = async (guildId: string) => {
+    try {
+      const res = await fetch(`/api/roles?guildId=${guildId}`);
+      const data = await res.json();
+      if (Array.isArray(data)) setServerRoles(data);
+    } catch (error) {
+      console.error("Failed to fetch roles");
     }
   };
 
@@ -1115,6 +1258,7 @@ export default function Dashboard({ user }: { user: any }) {
                             emojis={emojis} emojiSearch={emojiSearch} setEmojiSearch={setEmojiSearch}
                             filteredServerEmojis={emojis.filter(e => e.name.toLowerCase().includes(emojiSearch.toLowerCase()))}
                             filteredCommonEmojis={COMMON_EMOJIS.filter(e => e.includes(emojiSearch))}
+                            serverRoles={serverRoles}
                           />
                         </SortableItem>
                       ))}
@@ -1157,12 +1301,26 @@ export default function Dashboard({ user }: { user: any }) {
                         <Input value={config.panelName} onChange={e => setConfig({...config, panelName: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Suporte Geral" />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Canal do Painel (ID)</Label>
-                        <Input value={config.channelId} onChange={e => setConfig({...config, channelId: e.target.value})} className="bg-zinc-950/50 border-zinc-800 font-mono" placeholder="ID do canal onde o embed será enviado" />
+                        <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Canal do Painel</Label>
+                        <HybridSelect 
+                          value={config.channelId || ""} 
+                          onChange={(v: string) => setConfig({...config, channelId: v})}
+                          options={serverChannels}
+                          placeholder="Selecione o canal do embed..."
+                          type="channel"
+                          icon={Hash}
+                        />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Canal de Transcripts (ID)</Label>
-                        <Input value={config.transcriptChannelId} onChange={e => setConfig({...config, transcriptChannelId: e.target.value})} className="bg-zinc-950/50 border-zinc-800 font-mono" placeholder="ID do canal de logs/transcripts" />
+                        <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Canal de Transcripts</Label>
+                        <HybridSelect 
+                          value={config.transcriptChannelId || ""} 
+                          onChange={(v: string) => setConfig({...config, transcriptChannelId: v})}
+                          options={serverChannels}
+                          placeholder="Selecione o canal de logs..."
+                          type="channel"
+                          icon={Hash}
+                        />
                       </div>
                     </div>
 
