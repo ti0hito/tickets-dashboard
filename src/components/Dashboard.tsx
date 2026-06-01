@@ -246,7 +246,12 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
               variant="outline" 
               size="sm" 
               className="h-6 text-[10px] px-2"
+              disabled={q.options?.length >= 10}
               onClick={() => {
+                if (q.options?.length >= 10) {
+                  toast.error("Limite de 10 opções atingido.");
+                  return;
+                }
                 const newCats = [...(config.categories || [])];
                 const questions = [...(newCats[catIndex].questions || [])];
                 questions[qIndex].options = [...(questions[qIndex].options || []), { label: "", value: "" }];
