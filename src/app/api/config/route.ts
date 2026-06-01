@@ -78,6 +78,8 @@ export async function POST(request: Request) {
       panelId: updateData.panelId 
     });
     
+    console.log(`Config saved for guild ${updateData.guildId}, panel ${updateData.panelId}. Categories: ${config?.categories?.length}`);
+    
     return NextResponse.json(config);
   } catch (error: any) {
     console.error("Error updating config:", error);

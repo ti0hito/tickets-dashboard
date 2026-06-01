@@ -598,9 +598,14 @@ export default function Dashboard({ user }: { user: any }) {
           panelName: p.panelName || "Principal"
         }));
 
-        const uniquePanels = cleaned.filter((v, i, a) => 
-          a.findIndex(t => t.panelId === v.panelId) === i
-        );
+        const uniquePanels = cleaned.reduce((acc: ITicketConfig[], current) => {
+          const x = acc.find(item => item.panelId === current.panelId);
+          if (!x) {
+            return acc.concat([current]);
+          } else {
+            return acc;
+          }
+        }, []);
         
         if (uniquePanels.length === 0) {
           uniquePanels.push({ ...DEFAULT_CONFIG, guildId, panelId: "main", panelName: "Principal" } as ITicketConfig);
@@ -664,8 +669,21 @@ export default function Dashboard({ user }: { user: any }) {
       });
       
       if (res.ok) {
+        const savedConfig = await res.json();
         toast.success("Configurações salvas!");
-        fetchPanels(selectedGuildId);
+        
+        // Update both the list and the current config directly from the server response
+        setPanels(prev => {
+          const index = prev.findIndex(p => p.panelId === savedConfig.panelId);
+          if (index !== -1) {
+            const newList = [...prev];
+            newList[index] = savedConfig;
+            return newList;
+          }
+          return [...prev, savedConfig];
+        });
+        setConfig(savedConfig);
+        setSelectedPanelId(savedConfig.panelId);
       } else {
         toast.error("Erro ao salvar.");
       }
