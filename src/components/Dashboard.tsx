@@ -110,9 +110,10 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
             <GripVertical className="w-4 h-4" />
           </div>
           <div className="flex-1 space-y-1.5">
-            <Label className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Pergunta</Label>
+            <Label className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Pergunta (Máx 45 carac.)</Label>
             <Input 
               placeholder="Ex: Qual o seu problema?"
+              maxLength={45}
               value={q.label}
               onChange={e => {
                 const newCats = [...(config.categories || [])];
