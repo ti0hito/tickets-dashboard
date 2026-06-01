@@ -43,12 +43,23 @@ export async function POST(request: Request) {
     updateData.panelId = updateData.panelId || "main";
     updateData.panelName = updateData.panelName || "Principal";
 
+    // Clean up categories to ensure they match the schema
+    if (updateData.categories) {
+      updateData.categories = updateData.categories.map((cat: any) => ({
+        ...cat,
+        questions: (cat.questions || []).map((q: any) => ({
+          ...q,
+          options: q.options || []
+        }))
+      }));
+    }
+
     const config = await TicketConfig.findOneAndUpdate(
       { guildId: updateData.guildId, panelId: updateData.panelId },
-      updateData,
+      { $set: updateData },
       { 
         upsert: true, 
-        returnDocument: "after",
+        new: true,
         runValidators: true 
       }
     );
