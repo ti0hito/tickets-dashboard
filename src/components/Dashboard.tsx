@@ -191,7 +191,7 @@ function OptionItem({ opt, optIndex, catIndex, qIndex, config, setConfig, dragHa
         <GripVertical className="w-4 h-4" />
       </div>
       <Input 
-        placeholder="Nome da opção"
+        placeholder="Opção"
         value={opt.label}
         onChange={e => {
           const newCats = [...(config.categories || [])];
@@ -199,7 +199,7 @@ function OptionItem({ opt, optIndex, catIndex, qIndex, config, setConfig, dragHa
           newCats[catIndex].questions![qIndex].options![optIndex].value = e.target.value.toLowerCase().replace(/\s+/g, "_");
           setConfig({...config, categories: newCats});
         }}
-        className="h-8 text-xs bg-zinc-900/50 border-zinc-800 flex-1"
+        className="h-8 text-xs bg-zinc-900/50 border-zinc-800 flex-1 px-2"
       />
       <Button 
         variant="ghost" 
@@ -211,7 +211,7 @@ function OptionItem({ opt, optIndex, catIndex, qIndex, config, setConfig, dragHa
           setConfig({...config, categories: newCats});
         }}
       >
-        <Trash2 className="w-3 h-3" />
+        <Trash2 className="w-3.5 h-3.5" />
       </Button>
     </div>
   );
@@ -220,15 +220,15 @@ function OptionItem({ opt, optIndex, catIndex, qIndex, config, setConfig, dragHa
 function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps, handleOptionDragEnd, sensors }: any) {
   return (
     <div className="p-4 bg-zinc-950/30 rounded-xl border border-zinc-800/80 space-y-3 relative group/q">
-      <div className="flex justify-between items-start gap-2">
+      <div className="flex justify-between items-start gap-3">
         <div className="flex items-center gap-2 flex-1">
           <div {...dragHandleProps} className="cursor-grab active:cursor-grabbing text-zinc-600 hover:text-zinc-400 transition-colors">
             <GripVertical className="w-4 h-4" />
           </div>
           <div className="flex-1 space-y-1.5">
-            <Label className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Pergunta (Máx 45 carac.)</Label>
+            <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Pergunta (Máx 45)</Label>
             <Input 
-              placeholder="Ex: Qual o seu problema?"
+              placeholder="Digite a pergunta aqui..."
               maxLength={45}
               value={q.label}
               onChange={e => {
@@ -236,16 +236,16 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
                 newCats[catIndex].questions![qIndex].label = e.target.value;
                 setConfig({...config, categories: newCats});
               }}
-              className="h-8 text-sm bg-zinc-900/50 border-zinc-800"
+              className="h-9 text-sm bg-zinc-900/50 border-zinc-800 px-3"
             />
           </div>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <Button 
             variant="ghost" 
             size="sm" 
             className={cn(
-              "h-7 px-2 text-[10px] gap-1.5 transition-all",
+              "h-8 px-2.5 text-[10px] gap-1.5 transition-all font-bold",
               q.required ? "text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20" : "text-zinc-500 hover:text-zinc-400 hover:bg-zinc-800"
             )}
             onClick={() => {
@@ -254,39 +254,39 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
               setConfig({...config, categories: newCats});
             }}
           >
-            {q.required ? <CheckCircle2 className="w-3 h-3" /> : <Circle className="w-3 h-3" />}
+            {q.required ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Circle className="w-3.5 h-3.5" />}
             {q.required ? "Obrigatório" : "Opcional"}
           </Button>
           <Button 
             variant="ghost" 
             size="icon" 
-            className="h-7 w-7 text-zinc-600 hover:text-red-400 opacity-0 group-hover/q:opacity-100 transition-opacity"
+            className="h-8 w-8 text-zinc-600 hover:text-red-400 opacity-0 group-hover/q:opacity-100 transition-opacity"
             onClick={() => {
               const newCats = [...(config.categories || [])];
               newCats[catIndex].questions = newCats[catIndex].questions!.filter((_: any, i: number) => i !== qIndex);
               setConfig({...config, categories: newCats});
             }}
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-4 h-4" />
           </Button>
         </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5 min-w-0">
-          <Label className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Dica (Placeholder)</Label>
+          <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Placeholder</Label>
           <Input 
-            placeholder="..."
+            placeholder="Ex: Digite sua resposta..."
             value={q.placeholder}
             onChange={e => {
               const newCats = [...(config.categories || [])];
               newCats[catIndex].questions![qIndex].placeholder = e.target.value;
               setConfig({...config, categories: newCats});
             }}
-            className="h-8 text-sm bg-zinc-900/50 border-zinc-800 w-full"
+            className="h-9 text-sm bg-zinc-900/50 border-zinc-800 w-full px-3"
           />
         </div>
         <div className="space-y-1.5 min-w-0">
-          <Label className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Tipo</Label>
+          <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Tipo de Resposta</Label>
           <Select 
             value={q.style} 
             onValueChange={v => {
@@ -299,15 +299,15 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
               setConfig({...config, categories: newCats});
             }}
           >
-            <SelectTrigger className="h-8 text-sm bg-zinc-900/50 border-zinc-800 w-full overflow-hidden">
+            <SelectTrigger className="h-9 text-sm bg-zinc-900/50 border-zinc-800 w-full overflow-hidden px-3">
               <SelectValue className="truncate" />
             </SelectTrigger>
             <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-100">
               <SelectItem value="short">Resposta Curta</SelectItem>
               <SelectItem value="paragraph">Parágrafo</SelectItem>
-              <SelectItem value="radio">Seleção Única (Radio)</SelectItem>
-              <SelectItem value="checkbox">Múltipla Escolha (Checkbox Group)</SelectItem>
-              <SelectItem value="checkbox_single">Checkbox (Checkbox)</SelectItem>
+              <SelectItem value="radio">Seleção Única</SelectItem>
+              <SelectItem value="checkbox">Múltipla Escolha</SelectItem>
+              <SelectItem value="checkbox_single">Checkbox</SelectItem>
               <SelectItem value="file">Upload de Arquivo</SelectItem>
             </SelectContent>
           </Select>
@@ -317,9 +317,7 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
       {(q.style === "checkbox" || q.style === "file") && (
         <div className="grid grid-cols-2 gap-3 pt-1">
           <div className="space-y-1.5">
-            <Label className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest ml-1">
-              {q.style === "file" ? "Mínimo de Arquivos" : "Mínimo de Seleções"}
-            </Label>
+            <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Mínimo</Label>
             <Input 
               type="number"
               min={0}
@@ -331,13 +329,11 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
                 newCats[catIndex].questions![qIndex].minValues = val;
                 setConfig({...config, categories: newCats});
               }}
-              className="h-8 text-sm bg-zinc-900/50 border-zinc-800"
+              className="h-9 text-sm bg-zinc-900/50 border-zinc-800 px-3"
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest ml-1">
-              {q.style === "file" ? "Máximo de Arquivos" : "Máximo de Seleções"}
-            </Label>
+            <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Máximo</Label>
             <Input 
               type="number"
               min={0}
@@ -349,20 +345,20 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
                 newCats[catIndex].questions![qIndex].maxValues = val;
                 setConfig({...config, categories: newCats});
               }}
-              className="h-8 text-sm bg-zinc-900/50 border-zinc-800"
+              className="h-9 text-sm bg-zinc-900/50 border-zinc-800 px-3"
             />
           </div>
         </div>
       )}
 
       {(q.style === "radio" || q.style === "checkbox") && (
-        <div className="space-y-3 pt-2">
+        <div className="space-y-2 pt-2">
           <div className="flex items-center justify-between">
-            <Label className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Opções de Escolha</Label>
+            <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Opções de Escolha</Label>
             <Button 
               variant="outline" 
               size="sm" 
-              className="h-6 text-[10px] px-2"
+              className="h-8 text-[11px] px-2.5"
               disabled={q.options?.length >= 10}
               onClick={() => {
                 if (q.options?.length >= 10) {
@@ -376,7 +372,7 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
                 setConfig({...config, categories: newCats});
               }}
             >
-              <Plus className="w-3 h-3 mr-1" /> Add Opção
+              <Plus className="w-3.5 h-3.5 mr-1" /> Add Opção
             </Button>
           </div>
           
@@ -588,23 +584,23 @@ function CategoryCard({
             </div>
           </div>
 
-          <div className="mt-6 pt-6 border-t border-zinc-800/50">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-indigo-500" />
-                <span className="text-sm font-bold text-zinc-300">Questões do Modal</span>
+          <div className="mt-2 pt-2 border-t border-zinc-800/30">
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-1">
+                <MessageSquare className="w-3 h-3 text-indigo-500/80" />
+                <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-tighter">Questões</span>
               </div>
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="h-8 text-xs border-zinc-800 hover:bg-zinc-800 transition-all"
+                className="h-6 text-[10px] border-zinc-800/50 hover:bg-zinc-800 transition-all px-2"
                 onClick={() => {
                   const newCats = [...(config.categories || [])];
                   newCats[index].questions = [...(newCats[index].questions || []), { label: "", placeholder: "", style: "short", required: true }];
                   setConfig({...config, categories: newCats});
                 }}
               >
-                <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Pergunta
+                <Plus className="w-3 h-3 mr-1" /> Add
               </Button>
             </div>
             
@@ -617,7 +613,7 @@ function CategoryCard({
                 items={cat.questions?.map((_: any, i: number) => `q-${index}-${i}`) || []} 
                 strategy={verticalListSortingStrategy}
               >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-1">
                   {cat.questions?.map((q: any, qIndex: number) => (
                     <SortableItem key={`q-${index}-${qIndex}`} id={`q-${index}-${qIndex}`} handle={true}>
                       <QuestionCard 
@@ -1062,7 +1058,7 @@ export default function Dashboard({ user }: { user: any }) {
       `}} />
       {/* Top Navigation */}
       <nav className="sticky top-0 z-50 border-b border-zinc-800/50 bg-zinc-950/70 backdrop-blur-md">
-        <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center">
+        <div className="max-w-[1800px] mx-auto px-6 h-16 flex items-center">
           <div className="flex items-center gap-4 shrink-0">
             <Button 
               variant="ghost" 
@@ -1121,7 +1117,7 @@ export default function Dashboard({ user }: { user: any }) {
         </div>
       </nav>
 
-      <main className="max-w-[1600px] mx-auto p-6 md:p-8 grid grid-cols-1 xl:grid-cols-[1fr_650px] gap-10">
+      <main className="max-w-[1800px] mx-auto p-6 md:p-8 grid grid-cols-1 xl:grid-cols-[1fr_650px] gap-10">
         <div className="space-y-8">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-zinc-900/50 border border-zinc-800 p-1 rounded-xl h-11">
@@ -1131,6 +1127,9 @@ export default function Dashboard({ user }: { user: any }) {
                 </TabsTrigger>
                 <TabsTrigger value="categories" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-5 font-heading">
                   <Layout className="w-4 h-4 mr-2" /> Categorias
+                </TabsTrigger>
+                <TabsTrigger value="custom-actions" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-5 font-heading">
+                  <Bot className="w-4 h-4 mr-2" /> Botões Custom
                 </TabsTrigger>
                 <TabsTrigger value="settings" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-5 font-heading">
                   <Settings className="w-4 h-4 mr-2" /> Configurações
@@ -1265,6 +1264,163 @@ export default function Dashboard({ user }: { user: any }) {
                     </div>
                   </SortableContext>
                 </DndContext>
+              </motion.div>
+            )}
+
+            {activeTab === "custom-actions" && (
+              <motion.div key="custom-actions" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-6">
+                <Card className="bg-zinc-900/40 border-zinc-800/50 backdrop-blur-sm shadow-xl">
+                  <CardHeader>
+                    <CardTitle className="text-xl font-heading">Ações de Botões Customizados</CardTitle>
+                    <CardDescription>Mapeie os Custom IDs criados no discord.builders para funções específicas do bot.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={() => {
+                          setConfig({
+                            ...config,
+                            customActions: [
+                              ...(config.customActions || []),
+                              { customId: "", action: "ticket" }
+                            ]
+                          });
+                        }}
+                        className="bg-indigo-600 hover:bg-indigo-500 h-9"
+                      >
+                        <Plus className="w-4 h-4 mr-2" /> Novo Mapeamento
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                      {config.customActions?.map((action, actionIndex) => (
+                        <div key={actionIndex} className="p-4 bg-zinc-950/30 rounded-xl border border-zinc-800/80 space-y-4 relative group/action">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="absolute top-2 right-2 h-7 w-7 text-zinc-600 hover:text-red-400 opacity-0 group-hover/action:opacity-100 transition-opacity"
+                            onClick={() => {
+                              const newActions = [...(config.customActions || [])];
+                              newActions.splice(actionIndex, 1);
+                              setConfig({...config, customActions: newActions});
+                            }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-1.5">
+                              <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Custom ID (do discord.builders)</Label>
+                              <Input 
+                                value={action.customId}
+                                onChange={e => {
+                                  const newActions = [...(config.customActions || [])];
+                                  newActions[actionIndex].customId = e.target.value;
+                                  setConfig({...config, customActions: newActions});
+                                }}
+                                className="bg-zinc-900/50 border-zinc-800 h-10 font-mono"
+                                placeholder="Ex: btn-suporte-vip"
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Ação do Bot</Label>
+                              <Select 
+                                value={action.action}
+                                onValueChange={v => {
+                                  const newActions = [...(config.customActions || [])];
+                                  newActions[actionIndex].action = v as any;
+                                  setConfig({...config, customActions: newActions});
+                                }}
+                              >
+                                <SelectTrigger className="bg-zinc-900/50 border-zinc-800 h-10">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-100">
+                                  <SelectItem value="ticket">Abrir Ticket</SelectItem>
+                                  <SelectItem value="role">Dar/Remover Cargo</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+
+                          {action.action === "ticket" && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-800/20">
+                              <div className="space-y-1.5">
+                                <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Painel de Ticket</Label>
+                                <Select 
+                                  value={action.panelId || ""}
+                                  onValueChange={v => {
+                                    const newActions = [...(config.customActions || [])];
+                                    newActions[actionIndex].panelId = v;
+                                    // Reset category if panel changes
+                                    newActions[actionIndex].categoryId = undefined;
+                                    setConfig({...config, customActions: newActions});
+                                  }}
+                                >
+                                  <SelectTrigger className="bg-zinc-900/50 border-zinc-800 h-10">
+                                    <SelectValue placeholder="Selecione o painel" />
+                                  </SelectTrigger>
+                                  <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-100">
+                                    {panels.map(p => (
+                                      <SelectItem key={p.panelId} value={p.panelId}>{p.panelName}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Categoria do Ticket</Label>
+                                <Select 
+                                  value={action.categoryId || ""}
+                                  disabled={!action.panelId}
+                                  onValueChange={v => {
+                                    const newActions = [...(config.customActions || [])];
+                                    newActions[actionIndex].categoryId = v;
+                                    setConfig({...config, customActions: newActions});
+                                  }}
+                                >
+                                  <SelectTrigger className="bg-zinc-900/50 border-zinc-800 h-10">
+                                    <SelectValue placeholder="Selecione a categoria" />
+                                  </SelectTrigger>
+                                  <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-100">
+                                    {panels.find(p => p.panelId === action.panelId)?.categories.map(cat => (
+                                      <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                          )}
+
+                          {action.action === "role" && (
+                            <div className="space-y-1.5 pt-2 border-t border-zinc-800/20">
+                              <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Cargo para Gerenciar</Label>
+                              <HybridSelect 
+                                value={action.roleId || ""} 
+                                onChange={(v: string) => {
+                                  const newActions = [...(config.customActions || [])];
+                                  newActions[actionIndex].roleId = v;
+                                  setConfig({...config, customActions: newActions});
+                                }}
+                                options={serverRoles}
+                                placeholder="Selecione o cargo..."
+                                type="role"
+                                icon={ShieldCheck}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      
+                      {(!config.customActions || config.customActions.length === 0) && (
+                        <div className="py-12 text-center bg-zinc-950/20 rounded-2xl border border-dashed border-zinc-800">
+                          <Bot className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
+                          <p className="text-sm text-zinc-500">Nenhum mapeamento customizado criado.</p>
+                          <p className="text-[10px] text-zinc-600 mt-1 uppercase tracking-widest">Clique em "Novo Mapeamento" para começar</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
               </motion.div>
             )}
 

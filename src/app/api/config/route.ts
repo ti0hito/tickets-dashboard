@@ -66,6 +66,17 @@ export async function POST(request: Request) {
       }));
     }
 
+    // Clean up customActions if present
+    if (updateData.customActions) {
+      updateData.customActions = updateData.customActions.map((action: any) => ({
+        customId: String(action.customId || ""),
+        action: String(action.action || "ticket"),
+        panelId: action.panelId ? String(action.panelId) : undefined,
+        categoryId: action.categoryId ? String(action.categoryId) : undefined,
+        roleId: action.roleId ? String(action.roleId) : undefined
+      }));
+    }
+
     // Usar updateOne para garantir substituição total e evitar problemas de merge do findOneAndUpdate
     await TicketConfig.updateOne(
       { guildId: updateData.guildId, panelId: updateData.panelId },

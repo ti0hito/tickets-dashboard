@@ -38,6 +38,13 @@ export interface ITicketConfig {
             }[];
         }[];
     }[];
+    customActions?: {
+        customId: string;
+        action: "ticket" | "role";
+        panelId?: string;
+        categoryId?: string;
+        roleId?: string;
+    }[];
 }
 
 const ticketConfigSchema = new Schema<ITicketConfig>({
@@ -82,6 +89,15 @@ const ticketConfigSchema = new Schema<ITicketConfig>({
                     ]
                 }
             ]
+        }
+    ],
+    customActions: [
+        {
+            customId: { type: String, required: true },
+            action: { type: String, enum: ["ticket", "role"], required: true },
+            panelId: { type: String },
+            categoryId: { type: String },
+            roleId: { type: String }
         }
     ]
 });
