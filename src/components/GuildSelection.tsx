@@ -60,49 +60,66 @@ export default function GuildSelection({ guilds, onSelect, user }: GuildSelectio
           </CardHeader>
           
           <CardContent className="pt-6">
-            <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-              {guilds.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-zinc-500">
-                  <Server className="w-12 h-12 mb-4 opacity-20" />
-                  <p className="text-sm">Nenhum servidor encontrado com o bot adicionado.</p>
-                  <Button variant="link" className="text-indigo-400 mt-2">
-                    Adicionar Bot a um Servidor
-                  </Button>
-                </div>
-              ) : (
-                guilds.map((guild) => (
-                  <button
-                    key={guild.id}
-                    onClick={() => onSelect(guild.id)}
-                    className="flex items-center justify-between p-4 rounded-xl bg-zinc-950/30 border border-zinc-800/50 hover:bg-zinc-800/50 hover:border-indigo-500/50 transition-all group"
-                  >
-                    <div className="flex items-center gap-4">
-                      {guild.icon ? (
-                        <img 
-                          src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png`} 
-                          className="w-12 h-12 rounded-2xl shadow-lg group-hover:scale-105 transition-transform" 
-                          alt={guild.name}
-                        />
-                      ) : (
-                        <div className="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center group-hover:scale-105 transition-transform shadow-lg">
-                          <span className="text-lg font-bold text-zinc-500">
-                            {guild.name.charAt(0)}
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                {guilds.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-12 text-zinc-500">
+                    <Server className="w-12 h-12 mb-4 opacity-20" />
+                    <p className="text-sm">Nenhum servidor encontrado com o bot adicionado.</p>
+                    <Button 
+                      variant="link" 
+                      className="text-indigo-400 mt-2"
+                      onClick={() => window.open("https://discord.com/api/oauth2/authorize?client_id=1452768777585299486&permissions=1452768777585299486&scope=bot%20applications.commands", "_blank")}
+                    >
+                      Adicionar Bot a um Servidor
+                    </Button>
+                  </div>
+                ) : (
+                  guilds.map((guild) => (
+                    <button
+                      key={guild.id}
+                      onClick={() => onSelect(guild.id)}
+                      className="flex items-center justify-between p-4 rounded-xl bg-zinc-950/30 border border-zinc-800/50 hover:bg-zinc-800/50 hover:border-indigo-500/50 transition-all group"
+                    >
+                      <div className="flex items-center gap-4">
+                        {guild.icon ? (
+                          <img 
+                            src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png`} 
+                            className="w-12 h-12 rounded-2xl shadow-lg group-hover:scale-105 transition-transform" 
+                            alt={guild.name}
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center group-hover:scale-105 transition-transform shadow-lg">
+                            <span className="text-lg font-bold text-zinc-500">
+                              {guild.name.charAt(0)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex flex-col items-start">
+                          <span className="font-bold text-zinc-200 group-hover:text-white transition-colors">
+                            {guild.name}
                           </span>
-                        </div>
-                      )}
-                      <div className="flex flex-col items-start">
-                        <span className="font-bold text-zinc-200 group-hover:text-white transition-colors">
-                          {guild.name}
-                        </span>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <ShieldCheck className="w-3 h-3 text-emerald-500" />
-                          <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-medium">Administrador</span>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <ShieldCheck className="w-3 h-3 text-emerald-500" />
+                            <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-medium">Administrador</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
-                  </button>
-                ))
+                      <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
+                    </button>
+                  ))
+                )}
+              </div>
+
+              {guilds.length > 0 && (
+                <Button 
+                  variant="outline" 
+                  onClick={() => window.open("https://discord.com/api/oauth2/authorize?client_id=1452768777585299486&permissions=1452768777585299486&scope=bot%20applications.commands", "_blank")}
+                  className="w-full border-zinc-800 bg-zinc-950/30 hover:bg-zinc-800/50 text-zinc-400 hover:text-zinc-100 transition-all border-dashed"
+                >
+                  <Bot className="w-4 h-4 mr-2" />
+                  Adicionar Bot a outro servidor
+                </Button>
               )}
             </div>
             

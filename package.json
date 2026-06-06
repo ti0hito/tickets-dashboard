@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "switch:prod": "node switch-env.js prod",
+    "switch:test": "node switch-env.js test",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

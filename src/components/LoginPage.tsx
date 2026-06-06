@@ -34,14 +34,25 @@ export default function LoginPage() {
               Faça login com sua conta do Discord para gerenciar seus tickets.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6 pt-4 pb-8">
-            <Button 
-              onClick={handleLogin} 
-              className="w-full h-12 bg-[#5865F2] hover:bg-[#4752C4] text-white font-semibold transition-all shadow-lg shadow-indigo-500/20 group"
-            >
-              <LogIn className="w-5 h-5 mr-2" />
-              Entrar com Discord
-            </Button>
+          <CardContent className="space-y-4 pt-4 pb-8">
+            <div className="space-y-3">
+              <Button 
+                onClick={handleLogin} 
+                className="w-full h-12 bg-[#5865F2] hover:bg-[#4752C4] text-white font-semibold transition-all shadow-lg shadow-indigo-500/20 group"
+              >
+                <LogIn className="w-5 h-5 mr-2" />
+                Entrar com Discord
+              </Button>
+
+              <Button 
+                variant="outline"
+                onClick={() => window.open("https://discord.com/api/oauth2/authorize?client_id=1452768777585299486&permissions=1452768777585299486&scope=bot%20applications.commands", "_blank")}
+                className="w-full h-12 border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 text-zinc-300 hover:text-white transition-all"
+              >
+                <Bot className="w-5 h-5 mr-2" />
+                Adicionar o Bot
+              </Button>
+            </div>
 
             <div className="text-center">
               <p className="text-xs text-zinc-500 px-8">
