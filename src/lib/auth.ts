@@ -43,25 +43,62 @@ export async function updateSession(request: NextRequest) {
   return res;
 }
 
+// Cache object for user guilds to prevent Discord API rate limits
+const userGuildsCache = new Map<string, { expiresAt: number, promise: Promise<any[]> }>();
+
+export async function getUserGuilds(accessToken: string, retryCount = 0): Promise<any[]> {
+  if (!accessToken) return [];
+
+  const now = Date.now();
+  const cached = userGuildsCache.get(accessToken);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.promise;
+  }
+
+  const promise = (async () => {
+    try {
+      const response = await fetch("https://discord.com/api/v10/users/@me/guilds", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      
+      if (response.status === 429 && retryCount < 3) {
+        const data = await response.json();
+        const retryAfter = data.retry_after || 1;
+        await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
+        return getUserGuilds(accessToken, retryCount + 1);
+      }
+
+      if (!response.ok) {
+        userGuildsCache.delete(accessToken);
+        return [];
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error("Failed to fetch user guilds:", error);
+      userGuildsCache.delete(accessToken);
+      return [];
+    }
+  })();
+
+  // Cache the promise for 5 minutes
+  userGuildsCache.set(accessToken, { expiresAt: now + 5 * 60 * 1000, promise });
+  
+  return promise;
+}
+
 export async function checkGuildAccess(accessToken: string, guildId: string): Promise<boolean> {
   if (!accessToken || !guildId) return false;
-  try {
-    const response = await fetch("https://discord.com/api/v10/users/@me/guilds", {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (!response.ok) return false;
-    
-    const guilds = await response.json();
-    const guild = guilds.find((g: any) => g.id === guildId);
-    if (!guild) return false;
 
-    const isOwner = guild.owner;
-    const isAdmin = (BigInt(guild.permissions) & BigInt(0x8)) === BigInt(0x8);
-    const canManage = (BigInt(guild.permissions) & BigInt(0x20)) === BigInt(0x20);
+  const guilds = await getUserGuilds(accessToken);
+  const guild = guilds.find((g: any) => g.id === guildId);
+  
+  if (!guild) return false;
 
-    return isOwner || isAdmin || canManage;
-  } catch (error) {
-    console.error("Failed to check guild access:", error);
-    return false;
-  }
+  const isOwner = guild.owner;
+  const isAdmin = (BigInt(guild.permissions) & BigInt(0x8)) === BigInt(0x8);
+  const canManage = (BigInt(guild.permissions) & BigInt(0x20)) === BigInt(0x20);
+
+  return isOwner || isAdmin || canManage;
 }

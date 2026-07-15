@@ -441,8 +441,8 @@ function CategoryCard({
               <Dialog>
                 <DialogTrigger asChild>
                   <button className="w-16 h-16 rounded-2xl bg-zinc-950/80 border border-zinc-800 flex items-center justify-center text-2xl hover:border-indigo-500/50 transition-all shadow-inner group/emoji relative overflow-hidden">
-                    {cat.emoji?.includes("<") ? (
-                      <img src={`https://cdn.discordapp.com/emojis/${cat.emoji.match(/\d+/)?.[0]}.png`} className="w-10 h-10 object-contain" />
+                    {cat.emoji?.includes("<") && cat.emoji.match(/:(\d+)>/) ? (
+                      <img src={`https://cdn.discordapp.com/emojis/${cat.emoji.match(/:(\d+)>/)?.[1]}.${cat.emoji.startsWith("<a:") ? "gif" : "png"}`} className="w-10 h-10 object-contain" alt="Emoji" />
                     ) : (
                       <span className="text-3xl">{cat.emoji || "🎫"}</span>
                     )}
@@ -748,14 +748,14 @@ export default function Dashboard({ user }: { user: any }) {
     }
   };
 
-  const handleGuildChange = (guildId: string) => {
+  const handleGuildChange = async (guildId: string) => {
     setSelectedGuildId(guildId);
     localStorage.setItem("lastGuildId", guildId);
     setIsGuildSelected(true);
-    fetchPanels(guildId);
-    fetchEmojis(guildId);
-    fetchChannels(guildId);
-    fetchRoles(guildId);
+    await fetchPanels(guildId);
+    await fetchEmojis(guildId);
+    await fetchChannels(guildId);
+    await fetchRoles(guildId);
   };
 
   const handlePanelChange = (panelId: string, panelsList = panels) => {
@@ -800,8 +800,22 @@ export default function Dashboard({ user }: { user: any }) {
   };
 
   const handleSave = async () => {
-    if (!config.guildId || !config.panelId || !config.channelId || !config.transcriptChannelId) {
-      toast.error("Por favor, preencha todos os campos obrigatórios (Canais e ID do Painel).");
+    const payload = { ...config, guildId: config.guildId || selectedGuildId };
+
+    if (!payload.guildId) {
+      toast.error("Erro interno: guildId está vazio. Tente recarregar a página.");
+      return;
+    }
+    if (!payload.panelId) {
+      toast.error("O ID do Painel é obrigatório.");
+      return;
+    }
+    if (!payload.channelId) {
+      toast.error("O Canal do Painel é obrigatório.");
+      return;
+    }
+    if (!payload.transcriptChannelId) {
+      toast.error("O Canal de Transcripts é obrigatório.");
       return;
     }
 
@@ -810,7 +824,7 @@ export default function Dashboard({ user }: { user: any }) {
       const res = await fetch("/api/config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config)
+        body: JSON.stringify(payload)
       });
       
       if (res.ok) {

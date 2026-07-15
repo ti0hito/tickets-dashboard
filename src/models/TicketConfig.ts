@@ -102,11 +102,6 @@ const ticketConfigSchema = new Schema<ITicketConfig>({
     ]
 });
 
-// Remove old unique index on guildId if it exists
-if (mongoose.models.TicketConfig) {
-    mongoose.models.TicketConfig.collection.dropIndex("guildId_1").catch(() => {});
-}
-
 ticketConfigSchema.index({ guildId: 1, panelId: 1 }, { unique: true });
 
 // Force update schema if field is missing in development/hot-reload

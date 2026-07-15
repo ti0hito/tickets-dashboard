@@ -1,8 +1,38 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, getUserGuilds } from "@/lib/auth";
 import axios from "axios";
 
 const DISCORD_API = "https://discord.com/api/v10";
+
+// Cache bot guilds to prevent Rate Limits on the bot token
+let botGuildsPromiseCache: { promise: Promise<string[]>, expiresAt: number } | null = null;
+
+function getBotGuilds(retryCount = 0): Promise<string[]> {
+  const now = Date.now();
+  if (botGuildsPromiseCache && botGuildsPromiseCache.expiresAt > now) {
+    return botGuildsPromiseCache.promise;
+  }
+
+  const fetchPromise = axios.get(`${DISCORD_API}/users/@me/guilds`, {
+    headers: { Authorization: `Bot ${process.env.TOKEN}` },
+  }).then(res => res.data.map((g: any) => g.id)).catch(async error => {
+    if (error.response && error.response.status === 429 && retryCount < 3) {
+      const retryAfter = error.response.data.retry_after || 1;
+      console.log(`[Bot] Rate limited. Retrying after ${retryAfter}s...`);
+      await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
+      return getBotGuilds(retryCount + 1);
+    }
+    botGuildsPromiseCache = null;
+    throw error;
+  });
+
+  botGuildsPromiseCache = {
+    promise: fetchPromise,
+    expiresAt: now + 5 * 60 * 1000, // 5 minutes cache
+  };
+
+  return fetchPromise;
+}
 
 export async function GET() {
   const session = await getSession();
@@ -12,17 +42,11 @@ export async function GET() {
   }
 
   try {
-    // Fetch user guilds
-    const userGuildsRes = await axios.get(`${DISCORD_API}/users/@me/guilds`, {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
-    });
-    const userGuilds = userGuildsRes.data;
+    // Fetch user guilds using cached function
+    const userGuilds = await getUserGuilds(session.accessToken);
 
-    // Fetch bot guilds
-    const botGuildsRes = await axios.get(`${DISCORD_API}/users/@me/guilds`, {
-      headers: { Authorization: `Bot ${process.env.TOKEN}` },
-    });
-    const botGuilds = botGuildsRes.data.map((g: any) => g.id);
+    // Fetch bot guilds using cached function
+    const botGuilds = await getBotGuilds();
 
     // Filter guilds where user has permissions and bot is present
     const manageableGuilds = userGuilds.filter((guild: any) => {
