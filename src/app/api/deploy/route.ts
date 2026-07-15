@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import { TicketConfig } from "@/models/TicketConfig";
-import { getSession } from "@/lib/auth";
+import { getSession, checkGuildAccess } from "@/lib/auth";
 
 const TOKEN = process.env.TOKEN;
 
@@ -15,6 +15,9 @@ export async function POST(request: Request) {
   if (!guildId || !TOKEN) {
     return NextResponse.json({ error: "Missing guildId or token" }, { status: 400 });
   }
+
+  const hasAccess = await checkGuildAccess(session.accessToken, guildId);
+  if (!hasAccess) return NextResponse.json({ error: "Forbidden: No access to this guild" }, { status: 403 });
 
   try {
     const config = await TicketConfig.findOne({ guildId, panelId });

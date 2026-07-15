@@ -11,7 +11,14 @@ export async function GET(request: NextRequest) {
   const host = request.headers.get("host");
   const protocol = host?.includes("localhost") || host?.includes("127.0.0.1") ? "http" : "https";
   const origin = `${protocol}://${host}`;
-  const redirectUri = `${origin}/api/auth/callback`;
+  
+  let redirectUri = process.env.NEXT_PUBLIC_DISCORD_REDIRECT_URI || process.env.DISCORD_REDIRECT_URI;
+  if (redirectUri && redirectUri.includes(" #")) {
+    redirectUri = redirectUri.split(" #")[0].trim(); // Clean up comments if any
+  }
+  if (!redirectUri) {
+    redirectUri = `${origin}/api/auth/callback`;
+  }
 
   if (!code) {
     return NextResponse.redirect(new URL("/", origin));

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import { TicketConfig } from "@/models/TicketConfig";
-import { getSession } from "@/lib/auth";
+import { getSession, checkGuildAccess } from "@/lib/auth";
 
 export async function GET(request: Request) {
   await dbConnect();
@@ -11,6 +11,11 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const guildId = searchParams.get("guildId");
   const panelId = searchParams.get("panelId");
+
+  if (guildId) {
+    const hasAccess = await checkGuildAccess(session.accessToken, guildId);
+    if (!hasAccess) return NextResponse.json({ error: "Forbidden: No access to this guild" }, { status: 403 });
+  }
 
   try {
     if (panelId && guildId) {
@@ -38,6 +43,9 @@ export async function POST(request: Request) {
     if (!updateData.guildId) {
       return NextResponse.json({ error: "guildId is required" }, { status: 400 });
     }
+
+    const hasAccess = await checkGuildAccess(session.accessToken, updateData.guildId);
+    if (!hasAccess) return NextResponse.json({ error: "Forbidden: No access to this guild" }, { status: 403 });
 
     // Ensure panelId and panelName have defaults if missing
     updateData.panelId = updateData.panelId || "main";
@@ -113,6 +121,9 @@ export async function DELETE(request: Request) {
   if (!guildId || !panelId) {
     return NextResponse.json({ error: "guildId and panelId are required" }, { status: 400 });
   }
+
+  const hasAccess = await checkGuildAccess(session.accessToken, guildId);
+  if (!hasAccess) return NextResponse.json({ error: "Forbidden: No access to this guild" }, { status: 403 });
 
   try {
     await TicketConfig.findOneAndDelete({ guildId, panelId });

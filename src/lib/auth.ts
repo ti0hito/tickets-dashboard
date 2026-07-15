@@ -42,3 +42,26 @@ export async function updateSession(request: NextRequest) {
   });
   return res;
 }
+
+export async function checkGuildAccess(accessToken: string, guildId: string): Promise<boolean> {
+  if (!accessToken || !guildId) return false;
+  try {
+    const response = await fetch("https://discord.com/api/v10/users/@me/guilds", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) return false;
+    
+    const guilds = await response.json();
+    const guild = guilds.find((g: any) => g.id === guildId);
+    if (!guild) return false;
+
+    const isOwner = guild.owner;
+    const isAdmin = (BigInt(guild.permissions) & BigInt(0x8)) === BigInt(0x8);
+    const canManage = (BigInt(guild.permissions) & BigInt(0x20)) === BigInt(0x20);
+
+    return isOwner || isAdmin || canManage;
+  } catch (error) {
+    console.error("Failed to check guild access:", error);
+    return false;
+  }
+}

@@ -1,14 +1,21 @@
 import { NextResponse } from "next/server";
+import { getSession, checkGuildAccess } from "@/lib/auth";
 
 const TOKEN = process.env.TOKEN;
 
 export async function GET(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
   const { searchParams } = new URL(request.url);
   const guildId = searchParams.get("guildId");
 
   if (!guildId || !TOKEN) {
     return NextResponse.json({ error: "Missing guildId or token" }, { status: 400 });
   }
+
+  const hasAccess = await checkGuildAccess(session.accessToken, guildId);
+  if (!hasAccess) return NextResponse.json({ error: "Forbidden: No access to this guild" }, { status: 403 });
 
   try {
     const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
