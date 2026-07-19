@@ -29,7 +29,7 @@ export default function LoginPage() {
                 <img src="https://i.imgur.com/8yhxfpq.png" className="w-8 h-8" />
               </div>
             </div>
-            <CardTitle className="text-2xl font-bold tracking-tight">Nekomura Ticket</CardTitle>
+            <CardTitle className="text-2xl font-bold tracking-tight">Shiro Ticket</CardTitle>
             <CardDescription className="text-zinc-400">
               Faça login com sua conta do Discord para gerenciar seus tickets.
             </CardDescription>

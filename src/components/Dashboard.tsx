@@ -1088,7 +1088,7 @@ export default function Dashboard({ user }: { user: any }) {
 
             <div className="flex items-center gap-3">
               <img src="https://i.imgur.com/8yhxfpq.png" className="w-8 h-8" />
-              <span className="font-bold text-lg tracking-tight hidden sm:inline">Nekomura <span className="text-indigo-500">Tickets</span></span>
+              <span className="font-bold text-lg tracking-tight hidden sm:inline">Shiro <span className="text-indigo-500">Tickets</span></span>
             </div>
           </div>
           
@@ -1200,7 +1200,7 @@ export default function Dashboard({ user }: { user: any }) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">Nome do Autor</Label>
-                          <Input value={config.embedAuthorName} onChange={e => setConfig({...config, embedAuthorName: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Nekomura Support" />
+                          <Input value={config.embedAuthorName} onChange={e => setConfig({...config, embedAuthorName: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Shiro Support" />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">URL do Ícone do Autor</Label>
@@ -1558,7 +1558,7 @@ export default function Dashboard({ user }: { user: any }) {
                 </div>
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-white text-sm">Nekomura Bot</span>
+                    <span className="font-bold text-white text-sm">Shiro Bot</span>
                     <span className="bg-[#5865f2] text-[10px] text-white px-1 rounded-sm font-bold">BOT</span>
                     <span className="text-[10px] text-zinc-400">Hoje às 12:00</span>
                   </div>

@@ -14,8 +14,8 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Nekomura | Dashboard",
-  description: "Sistema de gestão privada para tickets do Discord",
+  title: "Shiro Ticket | Dashboard",
+  description: "Sistema de tickets completo e 100% personalizavel da Shiro",
 };
 
 export default function RootLayout({
