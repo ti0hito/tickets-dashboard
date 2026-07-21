@@ -40,53 +40,118 @@ import { CSS } from "@dnd-kit/utilities";
 
 // --- Components ---
 
-function HybridSelect({ value, onChange, options, placeholder, icon: Icon, type = "channel" }: any) {
+function HybridSelect({ value, onChange, options, placeholder, icon: Icon, type = "channel", multiple = false }: any) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [isFocused, setIsFocused] = useState(false);
+  const [resolvedItems, setResolvedItems] = useState<any[]>([]);
 
-  const filtered = options.filter((opt: any) => 
-    opt.name.toLowerCase().includes(search.toLowerCase()) || 
+  const valuesArray = multiple
+    ? (typeof value === 'string' && value ? value.split(',').map(v => v.trim()).filter(Boolean) : (Array.isArray(value) ? value : []))
+    : (value ? [value] : []);
+
+  useEffect(() => {
+    valuesArray.forEach(val => {
+      if (!options.find((o: any) => o.id === val) && !resolvedItems.find(r => r.id === val)) {
+        if (/^\d{17,20}$/.test(val)) {
+          fetch(`/api/users?userId=${val}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data && data.name) {
+                setResolvedItems(prev => [...prev, { id: data.id, name: data.name, color: null }]);
+              }
+            })
+            .catch(console.error);
+        }
+      }
+    });
+  }, [value, options]);
+
+  const filtered = options.filter((opt: any) =>
+    opt.name.toLowerCase().includes(search.toLowerCase()) ||
     opt.id.includes(search)
   );
 
-  const selectedOption = options.find((opt: any) => opt.id === value);
+  const selectedOptions = valuesArray.map(val => {
+    const opt = options.find((o: any) => o.id === val);
+    const resolved = resolvedItems.find((r: any) => r.id === val);
+    return opt || resolved || { id: val, name: val, color: null };
+  });
+
+  const handleSelect = (id: string) => {
+    if (multiple) {
+      if (valuesArray.includes(id)) {
+        onChange(valuesArray.filter(v => v !== id).join(','));
+      } else {
+        onChange([...valuesArray, id].join(','));
+      }
+    } else {
+      onChange(id);
+      setOpen(false);
+    }
+    setSearch("");
+  };
+
+  const handleRemove = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (multiple) {
+      onChange(valuesArray.filter(v => v !== id).join(','));
+    } else {
+      onChange("");
+    }
+  };
 
   return (
     <div className="relative w-full group/hybrid">
       <div className={cn(
-        "relative flex items-center bg-zinc-950/50 border border-zinc-800 rounded-lg h-10 transition-all overflow-hidden",
+        "relative flex items-center bg-zinc-950/50 border border-zinc-800 rounded-lg min-h-10 transition-all overflow-hidden",
         (isFocused || open) ? "border-indigo-500/50 ring-1 ring-indigo-500/20" : "hover:border-zinc-700"
       )}>
-        <div className="pl-3 flex items-center justify-center shrink-0">
-          {selectedOption ? (
-            type === "channel" ? <Hash className="w-4 h-4 text-indigo-400" /> : <ShieldCheck className="w-4 h-4" style={{ color: selectedOption.color ? `#${selectedOption.color.toString(16).padStart(6, '0')}` : '#818cf8' }} />
-          ) : (
-            <Icon className="w-4 h-4 text-zinc-500" />
-          )}
-        </div>
-        
-        <div className="relative flex-1 h-full">
-          <input 
-            value={value} 
-            onChange={e => onChange(e.target.value)}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            className={cn(
-              "absolute inset-0 w-full bg-transparent border-none h-full px-3 text-xs font-mono outline-none placeholder:text-zinc-600 text-zinc-200 transition-opacity",
-              (!isFocused && selectedOption) ? "opacity-0" : "opacity-100"
-            )} 
-            placeholder={placeholder || "ID ou selecione..."}
-          />
-          
-          {!isFocused && selectedOption && (
-            <div className="absolute inset-0 flex items-center px-3 pointer-events-none animate-in fade-in duration-200">
-              <span className="text-xs font-medium text-zinc-200 truncate">
-                {selectedOption.name}
-                <span className="ml-2 text-[10px] font-mono text-zinc-500">({value})</span>
-              </span>
+        {!multiple && (
+          <div className="pl-3 flex items-center justify-center shrink-0">
+            {selectedOptions.length > 0 ? (
+              type === "channel" ? <Hash className="w-4 h-4 text-indigo-400" /> : <ShieldCheck className="w-4 h-4" style={{ color: selectedOptions[0].color ? `#${selectedOptions[0].color.toString(16).padStart(6, '0')}` : '#818cf8' }} />
+            ) : (
+              <Icon className="w-4 h-4 text-zinc-500" />
+            )}
+          </div>
+        )}
+
+        <div className="relative flex-1 h-full py-1.5 px-2 flex flex-wrap gap-1.5 items-center">
+          {multiple && selectedOptions.map(opt => (
+            <div key={opt.id} className="flex items-center gap-1 bg-zinc-900 border border-zinc-700/50 px-2 py-0.5 rounded text-[10px]">
+              <span className="truncate max-w-[100px] text-zinc-300">{opt.name}</span>
+              <button 
+                onClick={(e) => handleRemove(opt.id, e)}
+                className="hover:text-red-400 text-zinc-500 transition-colors ml-1"
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
             </div>
-          )}
+          ))}
+
+          <div className="relative flex-1 min-w-[100px] h-7">
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              onFocus={() => { setIsFocused(true); setOpen(true); }}
+              onBlur={() => setTimeout(() => setIsFocused(false), 200)}
+              className={cn(
+                "absolute inset-0 w-full bg-transparent border-none h-full px-2 text-xs font-mono outline-none placeholder:text-zinc-600 text-zinc-200 transition-opacity",
+                (!multiple && !isFocused && selectedOptions.length > 0) ? "opacity-0" : "opacity-100"
+              )}
+              placeholder={valuesArray.length === 0 ? (placeholder || "ID ou selecione...") : (multiple ? "Adicionar..." : "")}
+            />
+
+            {!multiple && !isFocused && selectedOptions.length > 0 && (
+              <div className="absolute inset-0 flex items-center px-2 pointer-events-none animate-in fade-in duration-200">
+                <span className="text-xs font-medium text-zinc-200 truncate">
+                  {selectedOptions[0].name}
+                  <span className="ml-2 text-[10px] font-mono text-zinc-500">({selectedOptions[0].id})</span>
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
         <Popover open={open} onOpenChange={setOpen}>
@@ -94,58 +159,45 @@ function HybridSelect({ value, onChange, options, placeholder, icon: Icon, type 
             <Button
               variant="ghost"
               size="icon"
-              className="h-full w-10 rounded-none border-l border-zinc-800 hover:bg-zinc-800 text-zinc-500 hover:text-indigo-400 transition-colors"
+              className="h-10 w-10 shrink-0 self-start rounded-none border-l border-zinc-800 hover:bg-zinc-800 text-zinc-500 hover:text-indigo-400 transition-colors"
             >
               <ChevronRight className={cn("h-4 w-4 transition-transform", open && "rotate-90")} />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-[320px] p-0 bg-zinc-900 border-zinc-800 shadow-2xl" align="end" sideOffset={8}>
-            <div className="p-3 border-b border-zinc-800 bg-zinc-950/50">
-              <div className="flex items-center gap-2 px-2 bg-zinc-900 border border-zinc-800 rounded-md focus-within:border-indigo-500/50 transition-colors">
-                <Search className="w-3.5 h-3.5 text-zinc-500" />
-                <input
-                  className="flex h-8 w-full bg-transparent py-2 text-xs outline-none placeholder:text-zinc-600 text-zinc-200"
-                  placeholder={`Buscar ${type === "channel" ? "canal" : "cargo"}...`}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  autoFocus
-                />
-              </div>
-            </div>
             <div className="max-h-[250px] overflow-y-auto p-1 custom-scrollbar">
               {filtered.length === 0 ? (
                 <div className="py-8 text-center text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Nenhum resultado</div>
               ) : (
-                filtered.map((opt: any) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => {
-                      onChange(opt.id);
-                      setOpen(false);
-                      setSearch("");
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-all hover:bg-zinc-800 group/item",
-                      value === opt.id ? "bg-indigo-500/10 text-indigo-400" : "text-zinc-300"
-                    )}
-                  >
-                    <div className="shrink-0">
-                      {type === "channel" ? (
-                        <Hash className="w-3.5 h-3.5 opacity-40 group-hover/item:opacity-100 transition-opacity" />
-                      ) : (
-                        <ShieldCheck 
-                          className="w-3.5 h-3.5 opacity-40 group-hover/item:opacity-100 transition-opacity" 
-                          style={{ color: opt.color ? `#${opt.color.toString(16).padStart(6, '0')}` : undefined }} 
-                        />
+                filtered.map((opt: any) => {
+                  const isSelected = valuesArray.includes(opt.id);
+                  return (
+                    <button
+                      key={opt.id}
+                      onClick={() => handleSelect(opt.id)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-all hover:bg-zinc-800 group/item",
+                        isSelected ? "bg-indigo-500/10 text-indigo-400" : "text-zinc-300"
                       )}
-                    </div>
-                    <div className="flex flex-col items-start overflow-hidden py-0.5">
-                      <span className="truncate font-medium text-xs">{opt.name}</span>
-                      <span className="text-[9px] font-mono opacity-30 group-hover/item:opacity-60">{opt.id}</span>
-                    </div>
-                    {value === opt.id && <CheckCircle2 className="ml-auto w-3.5 h-3.5 text-indigo-500" />}
-                  </button>
-                ))
+                    >
+                      <div className="shrink-0">
+                        {type === "channel" ? (
+                          <Hash className="w-3.5 h-3.5 opacity-40 group-hover/item:opacity-100 transition-opacity" />
+                        ) : (
+                          <ShieldCheck
+                            className="w-3.5 h-3.5 opacity-40 group-hover/item:opacity-100 transition-opacity"
+                            style={{ color: opt.color ? `#${opt.color.toString(16).padStart(6, '0')}` : undefined }}
+                          />
+                        )}
+                      </div>
+                      <div className="flex flex-col items-start overflow-hidden py-0.5">
+                        <span className="truncate font-medium text-xs">{opt.name}</span>
+                        <span className="text-[9px] font-mono opacity-30 group-hover/item:opacity-60">{opt.id}</span>
+                      </div>
+                      {isSelected && <CheckCircle2 className="ml-auto w-3.5 h-3.5 text-indigo-500" />}
+                    </button>
+                  );
+                })
               )}
             </div>
           </PopoverContent>
@@ -174,11 +226,11 @@ function SortableItem({ id, children, handle = false }: { id: string, children: 
 
   return (
     <div ref={setNodeRef} style={style} className={cn(isDragging && "relative z-50")}>
-      {React.isValidElement(children) 
-        ? React.cloneElement(children as React.ReactElement<any>, { 
-            dragHandleProps: handle ? { ...attributes, ...listeners } : undefined,
-            isDragging 
-          })
+      {React.isValidElement(children)
+        ? React.cloneElement(children as React.ReactElement<any>, {
+          dragHandleProps: handle ? { ...attributes, ...listeners } : undefined,
+          isDragging
+        })
         : children}
     </div>
   );
@@ -190,25 +242,25 @@ function OptionItem({ opt, optIndex, catIndex, qIndex, config, setConfig, dragHa
       <div {...dragHandleProps} className="cursor-grab active:cursor-grabbing text-zinc-600 hover:text-zinc-400 transition-colors">
         <GripVertical className="w-4 h-4" />
       </div>
-      <Input 
+      <Input
         placeholder="Opção"
         value={opt.label}
         onChange={e => {
           const newCats = [...(config.categories || [])];
           newCats[catIndex].questions![qIndex].options![optIndex].label = e.target.value;
           newCats[catIndex].questions![qIndex].options![optIndex].value = e.target.value.toLowerCase().replace(/\s+/g, "_");
-          setConfig({...config, categories: newCats});
+          setConfig({ ...config, categories: newCats });
         }}
         className="h-8 text-xs bg-zinc-900/50 border-zinc-800 flex-1 px-2"
       />
-      <Button 
-        variant="ghost" 
-        size="icon" 
+      <Button
+        variant="ghost"
+        size="icon"
         className="h-8 w-8 text-zinc-600 hover:text-red-400"
         onClick={() => {
           const newCats = [...(config.categories || [])];
           newCats[catIndex].questions![qIndex].options = newCats[catIndex].questions![qIndex].options!.filter((_: any, i: number) => i !== optIndex);
-          setConfig({...config, categories: newCats});
+          setConfig({ ...config, categories: newCats });
         }}
       >
         <Trash2 className="w-3.5 h-3.5" />
@@ -227,23 +279,23 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
           </div>
           <div className="flex-1 space-y-1.5">
             <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Pergunta (Máx 45)</Label>
-            <Input 
+            <Input
               placeholder="Digite a pergunta aqui..."
               maxLength={45}
               value={q.label}
               onChange={e => {
                 const newCats = [...(config.categories || [])];
                 newCats[catIndex].questions![qIndex].label = e.target.value;
-                setConfig({...config, categories: newCats});
+                setConfig({ ...config, categories: newCats });
               }}
               className="h-9 text-sm bg-zinc-900/50 border-zinc-800 px-3"
             />
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             className={cn(
               "h-8 px-2.5 text-[10px] gap-1.5 transition-all font-bold",
               q.required ? "text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20" : "text-zinc-500 hover:text-zinc-400 hover:bg-zinc-800"
@@ -251,20 +303,20 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
             onClick={() => {
               const newCats = [...(config.categories || [])];
               newCats[catIndex].questions![qIndex].required = !q.required;
-              setConfig({...config, categories: newCats});
+              setConfig({ ...config, categories: newCats });
             }}
           >
             {q.required ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Circle className="w-3.5 h-3.5" />}
             {q.required ? "Obrigatório" : "Opcional"}
           </Button>
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             className="h-8 w-8 text-zinc-600 hover:text-red-400 opacity-0 group-hover/q:opacity-100 transition-opacity"
             onClick={() => {
               const newCats = [...(config.categories || [])];
               newCats[catIndex].questions = newCats[catIndex].questions!.filter((_: any, i: number) => i !== qIndex);
-              setConfig({...config, categories: newCats});
+              setConfig({ ...config, categories: newCats });
             }}
           >
             <Trash2 className="w-4 h-4" />
@@ -274,21 +326,21 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5 min-w-0">
           <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Placeholder</Label>
-          <Input 
+          <Input
             placeholder="Ex: Digite sua resposta..."
             value={q.placeholder}
             onChange={e => {
               const newCats = [...(config.categories || [])];
               newCats[catIndex].questions![qIndex].placeholder = e.target.value;
-              setConfig({...config, categories: newCats});
+              setConfig({ ...config, categories: newCats });
             }}
             className="h-9 text-sm bg-zinc-900/50 border-zinc-800 w-full px-3"
           />
         </div>
         <div className="space-y-1.5 min-w-0">
           <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Tipo de Resposta</Label>
-          <Select 
-            value={q.style} 
+          <Select
+            value={q.style}
             onValueChange={v => {
               const newCats = [...(config.categories || [])];
               newCats[catIndex].questions![qIndex].style = v as any;
@@ -296,7 +348,7 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
                 newCats[catIndex].questions![qIndex].minValues = 1;
                 newCats[catIndex].questions![qIndex].maxValues = 1;
               }
-              setConfig({...config, categories: newCats});
+              setConfig({ ...config, categories: newCats });
             }}
           >
             <SelectTrigger className="h-9 text-sm bg-zinc-900/50 border-zinc-800 w-full overflow-hidden px-3">
@@ -318,7 +370,7 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
         <div className="grid grid-cols-2 gap-3 pt-1">
           <div className="space-y-1.5">
             <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Mínimo</Label>
-            <Input 
+            <Input
               type="number"
               min={0}
               max={10}
@@ -327,14 +379,14 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
                 const val = Math.max(0, Math.min(10, parseInt(e.target.value) || 0));
                 const newCats = [...(config.categories || [])];
                 newCats[catIndex].questions![qIndex].minValues = val;
-                setConfig({...config, categories: newCats});
+                setConfig({ ...config, categories: newCats });
               }}
               className="h-9 text-sm bg-zinc-900/50 border-zinc-800 px-3"
             />
           </div>
           <div className="space-y-1.5">
             <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Máximo</Label>
-            <Input 
+            <Input
               type="number"
               min={0}
               max={10}
@@ -343,7 +395,7 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
                 const val = Math.max(0, Math.min(10, parseInt(e.target.value) || 0));
                 const newCats = [...(config.categories || [])];
                 newCats[catIndex].questions![qIndex].maxValues = val;
-                setConfig({...config, categories: newCats});
+                setConfig({ ...config, categories: newCats });
               }}
               className="h-9 text-sm bg-zinc-900/50 border-zinc-800 px-3"
             />
@@ -355,9 +407,9 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
         <div className="space-y-2 pt-2">
           <div className="flex items-center justify-between">
             <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Opções de Escolha</Label>
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               className="h-8 text-[11px] px-2.5"
               disabled={q.options?.length >= 10}
               onClick={() => {
@@ -369,32 +421,32 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
                 const questions = [...(newCats[catIndex].questions || [])];
                 questions[qIndex].options = [...(questions[qIndex].options || []), { label: "", value: "" }];
                 newCats[catIndex].questions = questions;
-                setConfig({...config, categories: newCats});
+                setConfig({ ...config, categories: newCats });
               }}
             >
               <Plus className="w-3.5 h-3.5 mr-1" /> Add Opção
             </Button>
           </div>
-          
-          <DndContext 
-            sensors={sensors} 
-            collisionDetection={closestCenter} 
+
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
             onDragEnd={(e) => handleOptionDragEnd(catIndex, qIndex, e)}
           >
-            <SortableContext 
-              items={q.options?.map((_: any, i: number) => `opt-${catIndex}-${qIndex}-${i}`) || []} 
+            <SortableContext
+              items={q.options?.map((_: any, i: number) => `opt-${catIndex}-${qIndex}-${i}`) || []}
               strategy={verticalListSortingStrategy}
             >
               <div className="grid grid-cols-1 gap-2">
                 {q.options?.map((opt: any, optIndex: number) => (
                   <SortableItem key={`opt-${catIndex}-${qIndex}-${optIndex}`} id={`opt-${catIndex}-${qIndex}-${optIndex}`} handle={true}>
-                    <OptionItem 
-                      opt={opt} 
-                      optIndex={optIndex} 
-                      catIndex={catIndex} 
-                      qIndex={qIndex} 
-                      config={config} 
-                      setConfig={setConfig} 
+                    <OptionItem
+                      opt={opt}
+                      optIndex={optIndex}
+                      catIndex={catIndex}
+                      qIndex={qIndex}
+                      config={config}
+                      setConfig={setConfig}
                     />
                   </SortableItem>
                 ))}
@@ -407,14 +459,14 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
   );
 }
 
-function CategoryCard({ 
-  cat, 
-  index, 
-  config, 
-  setConfig, 
-  removeCategory, 
-  handleQuestionDragEnd, 
-  handleOptionDragEnd, 
+function CategoryCard({
+  cat,
+  index,
+  config,
+  setConfig,
+  removeCategory,
+  handleQuestionDragEnd,
+  handleOptionDragEnd,
   sensors,
   emojis,
   emojiSearch,
@@ -425,7 +477,7 @@ function CategoryCard({
   serverRoles = []
 }: any) {
   return (
-    <motion.div 
+    <motion.div
       layout
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -456,8 +508,8 @@ function CategoryCard({
                     <DialogTitle className="font-heading">Escolher Emoji</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4 py-2">
-                    <Input 
-                      placeholder="Buscar emoji..." 
+                    <Input
+                      placeholder="Buscar emoji..."
                       value={emojiSearch}
                       onChange={e => setEmojiSearch(e.target.value)}
                       className="bg-zinc-950 border-zinc-800 h-9 text-sm"
@@ -472,7 +524,7 @@ function CategoryCard({
                               onClick={() => {
                                 const newCats = [...(config.categories || [])];
                                 newCats[index].emoji = emoji.identifier;
-                                setConfig({...config, categories: newCats});
+                                setConfig({ ...config, categories: newCats });
                                 toast.success("Emoji atualizado!");
                               }}
                               className="aspect-square hover:bg-zinc-800 rounded-lg flex items-center justify-center transition-all p-2 group/e"
@@ -497,7 +549,7 @@ function CategoryCard({
                               onClick={() => {
                                 const newCats = [...(config.categories || [])];
                                 newCats[index].emoji = emoji;
-                                setConfig({...config, categories: newCats});
+                                setConfig({ ...config, categories: newCats });
                                 toast.success("Emoji atualizado!");
                               }}
                               className="aspect-square hover:bg-zinc-800 rounded-lg flex items-center justify-center text-xl transition-all group/e"
@@ -518,24 +570,24 @@ function CategoryCard({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Nome</Label>
-                  <Input 
-                    value={cat.name} 
+                  <Input
+                    value={cat.name}
                     onChange={e => {
                       const newCats = [...(config.categories || [])];
                       newCats[index].name = e.target.value;
-                      setConfig({...config, categories: newCats});
+                      setConfig({ ...config, categories: newCats });
                     }}
                     className="bg-zinc-950/50 border-zinc-800 h-10"
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Emoji (ID)</Label>
-                  <Input 
-                    value={cat.emoji} 
+                  <Input
+                    value={cat.emoji}
                     onChange={e => {
                       const newCats = [...(config.categories || [])];
                       newCats[index].emoji = e.target.value;
-                      setConfig({...config, categories: newCats});
+                      setConfig({ ...config, categories: newCats });
                     }}
                     className="bg-zinc-950/50 border-zinc-800 h-10 font-mono"
                     placeholder="<:emoji:id>"
@@ -543,28 +595,29 @@ function CategoryCard({
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Cargo ou User de Suporte</Label>
-                  <HybridSelect 
-                    value={cat.roleId || ""} 
+                  <HybridSelect
+                    value={cat.roleId || ""}
                     onChange={(v: string) => {
                       const newCats = [...(config.categories || [])];
                       newCats[index].roleId = v;
-                      setConfig({...config, categories: newCats});
+                      setConfig({ ...config, categories: newCats });
                     }}
                     options={serverRoles}
                     placeholder="Selecione um cargo..."
                     type="role"
                     icon={ShieldCheck}
+                    multiple={true}
                   />
                 </div>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Descrição</Label>
-                <Input 
-                  value={cat.description} 
+                <Input
+                  value={cat.description}
                   onChange={e => {
                     const newCats = [...(config.categories || [])];
                     newCats[index].description = e.target.value;
-                    setConfig({...config, categories: newCats});
+                    setConfig({ ...config, categories: newCats });
                   }}
                   className="bg-zinc-950/50 border-zinc-800 h-10"
                   placeholder="Ex: Obtenha suporte com nossos atendentes"
@@ -573,9 +626,9 @@ function CategoryCard({
             </div>
 
             <div className="flex md:flex-col justify-end gap-2 shrink-0">
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="text-zinc-500 hover:text-red-400 hover:bg-red-400/10 h-10 w-10"
                 onClick={() => removeCategory(cat.id)}
               >
@@ -590,38 +643,38 @@ function CategoryCard({
                 <MessageSquare className="w-3 h-3 text-indigo-500/80" />
                 <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-tighter">Questões</span>
               </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
+              <Button
+                variant="outline"
+                size="sm"
                 className="h-6 text-[10px] border-zinc-800/50 hover:bg-zinc-800 transition-all px-2"
                 onClick={() => {
                   const newCats = [...(config.categories || [])];
                   newCats[index].questions = [...(newCats[index].questions || []), { label: "", placeholder: "", style: "short", required: true }];
-                  setConfig({...config, categories: newCats});
+                  setConfig({ ...config, categories: newCats });
                 }}
               >
                 <Plus className="w-3 h-3 mr-1" /> Add
               </Button>
             </div>
-            
-            <DndContext 
-              sensors={sensors} 
-              collisionDetection={closestCenter} 
+
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
               onDragEnd={(e) => handleQuestionDragEnd(index, e)}
             >
-              <SortableContext 
-                items={cat.questions?.map((_: any, i: number) => `q-${index}-${i}`) || []} 
+              <SortableContext
+                items={cat.questions?.map((_: any, i: number) => `q-${index}-${i}`) || []}
                 strategy={verticalListSortingStrategy}
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-1">
                   {cat.questions?.map((q: any, qIndex: number) => (
                     <SortableItem key={`q-${index}-${qIndex}`} id={`q-${index}-${qIndex}`} handle={true}>
-                      <QuestionCard 
-                        q={q} 
-                        qIndex={qIndex} 
-                        catIndex={index} 
-                        config={config} 
-                        setConfig={setConfig} 
+                      <QuestionCard
+                        q={q}
+                        qIndex={qIndex}
+                        catIndex={index}
+                        config={config}
+                        setConfig={setConfig}
                         handleOptionDragEnd={handleOptionDragEnd}
                         sensors={sensors}
                       />
@@ -666,7 +719,7 @@ export default function Dashboard({ user }: { user: any }) {
   const [selectedGuildId, setSelectedGuildId] = useState("");
   const [selectedPanelId, setSelectedPanelId] = useState("");
   const [config, setConfig] = useState<Partial<ITicketConfig>>(DEFAULT_CONFIG);
-  
+
   const [emojis, setEmojis] = useState<any[]>([]);
   const [serverChannels, setServerChannels] = useState<any[]>([]);
   const [serverRoles, setServerRoles] = useState<any[]>([]);
@@ -729,11 +782,11 @@ export default function Dashboard({ user }: { user: any }) {
             return acc;
           }
         }, []);
-        
+
         if (uniquePanels.length === 0) {
           uniquePanels.push({ ...DEFAULT_CONFIG, guildId, panelId: "main", panelName: "Principal" } as ITicketConfig);
         }
-        
+
         setPanels(uniquePanels);
 
         const lastPanelId = localStorage.getItem(`lastPanelId_${guildId}`);
@@ -826,11 +879,11 @@ export default function Dashboard({ user }: { user: any }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      
+
       if (res.ok) {
         const savedConfig = await res.json();
         toast.success("Configurações salvas!");
-        
+
         // Update both the list and the current config directly from the server response
         setPanels(prev => {
           const index = prev.findIndex(p => p.panelId === savedConfig.panelId);
@@ -875,7 +928,7 @@ export default function Dashboard({ user }: { user: any }) {
 
   const handleDeletePanel = async () => {
     if (!selectedPanelId || selectedPanelId === "new") return;
-    
+
     if (panels.length <= 1) {
       toast.error("Você não pode deletar o único painel do servidor. Crie outro antes de deletar este.");
       return;
@@ -1053,7 +1106,8 @@ export default function Dashboard({ user }: { user: any }) {
 
   return (
     <div className="min-h-screen bg-[#09090b] text-zinc-100 font-sans selection:bg-indigo-500/30">
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .discord-markdown h1 { font-size: 1.5rem; font-weight: 700; margin-top: 8px; margin-bottom: 4px; }
         .discord-markdown h2 { font-size: 1.25rem; font-weight: 700; margin-top: 8px; margin-bottom: 4px; }
         .discord-markdown h3 { font-size: 1rem; font-weight: 700; margin-top: 8px; margin-bottom: 4px; }
@@ -1074,16 +1128,16 @@ export default function Dashboard({ user }: { user: any }) {
       <nav className="sticky top-0 z-50 border-b border-zinc-800/50 bg-zinc-950/70 backdrop-blur-md">
         <div className="max-w-[1800px] mx-auto px-6 h-16 flex items-center">
           <div className="flex items-center gap-4 shrink-0">
-            <Button 
-              variant="ghost" 
-              size="sm" 
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setIsGuildSelected(false)}
               className="text-zinc-500 hover:text-white transition-colors gap-2"
             >
               <ChevronLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Servidores</span>
             </Button>
-            
+
             <div className="h-6 w-px bg-zinc-800" />
 
             <div className="flex items-center gap-3">
@@ -1091,7 +1145,7 @@ export default function Dashboard({ user }: { user: any }) {
               <span className="font-bold text-lg tracking-tight hidden sm:inline">Shiro <span className="text-indigo-500">Tickets</span></span>
             </div>
           </div>
-          
+
           <div className="flex-1 flex justify-center px-6">
             <Select value={selectedPanelId} onValueChange={handlePanelChange}>
               <SelectTrigger className="w-[200px] bg-zinc-900/50 border-zinc-800 h-9">
@@ -1154,18 +1208,18 @@ export default function Dashboard({ user }: { user: any }) {
             <div className="flex items-center gap-2">
               {selectedPanelId !== "new" && (
                 <div className="flex items-center gap-2 mr-2">
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={handleResetPanel}
                     className="text-zinc-500 hover:text-amber-400 hover:bg-amber-400/10 h-9 px-3"
                     title="Redefinir este painel para o padrão"
                   >
                     <RotateCcw className="w-4 h-4 mr-2" /> Redefinir
                   </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={handleDeletePanel}
                     className="text-zinc-500 hover:text-red-400 hover:bg-red-400/10 h-9 px-3"
                     title="Deletar este painel"
@@ -1200,11 +1254,11 @@ export default function Dashboard({ user }: { user: any }) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">Nome do Autor</Label>
-                          <Input value={config.embedAuthorName} onChange={e => setConfig({...config, embedAuthorName: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Shiro Support" />
+                          <Input value={config.embedAuthorName} onChange={e => setConfig({ ...config, embedAuthorName: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Shiro Support" />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">URL do Ícone do Autor</Label>
-                          <Input value={config.embedAuthorIcon} onChange={e => setConfig({...config, embedAuthorIcon: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
+                          <Input value={config.embedAuthorIcon} onChange={e => setConfig({ ...config, embedAuthorIcon: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
                         </div>
                       </div>
                     </div>
@@ -1213,19 +1267,19 @@ export default function Dashboard({ user }: { user: any }) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                           <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Título do Painel</Label>
-                          <Input value={config.embedTitle} onChange={e => setConfig({...config, embedTitle: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Central de Atendimento" />
+                          <Input value={config.embedTitle} onChange={e => setConfig({ ...config, embedTitle: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Central de Atendimento" />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Cor de Destaque</Label>
                           <div className="flex gap-3">
-                            <input type="color" value={config.embedColor} onChange={e => setConfig({...config, embedColor: e.target.value})} className="w-10 h-10 rounded-lg bg-transparent border-none cursor-pointer" />
-                            <Input value={config.embedColor} onChange={e => setConfig({...config, embedColor: e.target.value})} className="bg-zinc-950/50 border-zinc-800 font-mono flex-1" placeholder="#5865f2" />
+                            <input type="color" value={config.embedColor} onChange={e => setConfig({ ...config, embedColor: e.target.value })} className="w-10 h-10 rounded-lg bg-transparent border-none cursor-pointer" />
+                            <Input value={config.embedColor} onChange={e => setConfig({ ...config, embedColor: e.target.value })} className="bg-zinc-950/50 border-zinc-800 font-mono flex-1" placeholder="#5865f2" />
                           </div>
                         </div>
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Mensagem de Boas-vindas</Label>
-                        <Textarea value={config.embedDescription} onChange={e => setConfig({...config, embedDescription: e.target.value})} className="bg-zinc-950/50 border-zinc-800 min-h-[120px] resize-none" placeholder="Digite as instruções..." />
+                        <Textarea value={config.embedDescription} onChange={e => setConfig({ ...config, embedDescription: e.target.value })} className="bg-zinc-950/50 border-zinc-800 min-h-[120px] resize-none" placeholder="Digite as instruções..." />
                       </div>
                     </div>
 
@@ -1234,11 +1288,11 @@ export default function Dashboard({ user }: { user: any }) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">Thumbnail (Canto)</Label>
-                          <Input value={config.embedThumbnail} onChange={e => setConfig({...config, embedThumbnail: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
+                          <Input value={config.embedThumbnail} onChange={e => setConfig({ ...config, embedThumbnail: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">Imagem Principal</Label>
-                          <Input value={config.embedImage} onChange={e => setConfig({...config, embedImage: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
+                          <Input value={config.embedImage} onChange={e => setConfig({ ...config, embedImage: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
                         </div>
                       </div>
                     </div>
@@ -1258,15 +1312,15 @@ export default function Dashboard({ user }: { user: any }) {
                     <Plus className="w-4 h-4 mr-2" /> Nova Categoria
                   </Button>
                 </div>
-                
+
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleCategoryDragEnd}>
                   <SortableContext items={config.categories?.map(c => c.id) || []} strategy={verticalListSortingStrategy}>
                     <div className="grid grid-cols-1 gap-4">
                       {config.categories?.map((cat, index) => (
                         <SortableItem key={cat.id} id={cat.id} handle={true}>
-                          <CategoryCard 
-                            cat={cat} index={index} config={config} setConfig={setConfig} 
-                            removeCategory={removeCategory} handleQuestionDragEnd={handleQuestionDragEnd} 
+                          <CategoryCard
+                            cat={cat} index={index} config={config} setConfig={setConfig}
+                            removeCategory={removeCategory} handleQuestionDragEnd={handleQuestionDragEnd}
                             handleOptionDragEnd={handleOptionDragEnd} sensors={sensors}
                             emojis={emojis} emojiSearch={emojiSearch} setEmojiSearch={setEmojiSearch}
                             filteredServerEmojis={emojis.filter(e => e.name.toLowerCase().includes(emojiSearch.toLowerCase()))}
@@ -1286,11 +1340,11 @@ export default function Dashboard({ user }: { user: any }) {
                 <Card className="bg-zinc-900/40 border-zinc-800/50 backdrop-blur-sm shadow-xl">
                   <CardHeader>
                     <CardTitle className="text-xl font-heading">Ações de Botões Customizados</CardTitle>
-                    <CardDescription>Mapeie os Custom IDs criados no discord.builders para funções específicas do bot.</CardDescription>
+                    <CardDescription>Mapeie os Custom IDs criados no campo Action Row do <a href="https://kazami.xyz/webhook" className="text-indigo-400 hover:text-indigo-300 transition-colors">Kazami Webhook</a> para funções específicas do bot.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="flex justify-end">
-                      <Button 
+                      <Button
                         onClick={() => {
                           setConfig({
                             ...config,
@@ -1309,14 +1363,14 @@ export default function Dashboard({ user }: { user: any }) {
                     <div className="grid grid-cols-1 gap-4">
                       {config.customActions?.map((action, actionIndex) => (
                         <div key={actionIndex} className="p-4 bg-zinc-950/30 rounded-xl border border-zinc-800/80 space-y-4 relative group/action">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="absolute top-2 right-2 h-7 w-7 text-zinc-600 hover:text-red-400 opacity-0 group-hover/action:opacity-100 transition-opacity"
                             onClick={() => {
                               const newActions = [...(config.customActions || [])];
                               newActions.splice(actionIndex, 1);
-                              setConfig({...config, customActions: newActions});
+                              setConfig({ ...config, customActions: newActions });
                             }}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1324,13 +1378,19 @@ export default function Dashboard({ user }: { user: any }) {
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                              <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Custom ID (do discord.builders)</Label>
-                              <Input 
+                              <Label className="text-[10px] gap-0.5 font-bold text-zinc-500 uppercase ml-1 tracking-widest">
+                                Custom ID: 
+                                <a href="https://kazami.xyz/webhook"
+                                  className="text-indigo-400 hover:text-indigo-300 transition-colors">
+                                  <span className="font-mono">(Kazami Webhook)</span>
+                                </a>
+                              </Label>
+                              <Input
                                 value={action.customId}
                                 onChange={e => {
                                   const newActions = [...(config.customActions || [])];
                                   newActions[actionIndex].customId = e.target.value;
-                                  setConfig({...config, customActions: newActions});
+                                  setConfig({ ...config, customActions: newActions });
                                 }}
                                 className="bg-zinc-900/50 border-zinc-800 h-10 font-mono"
                                 placeholder="Ex: btn-suporte-vip"
@@ -1338,12 +1398,12 @@ export default function Dashboard({ user }: { user: any }) {
                             </div>
                             <div className="space-y-1.5">
                               <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Ação do Bot</Label>
-                              <Select 
+                              <Select
                                 value={action.action}
                                 onValueChange={v => {
                                   const newActions = [...(config.customActions || [])];
                                   newActions[actionIndex].action = v as any;
-                                  setConfig({...config, customActions: newActions});
+                                  setConfig({ ...config, customActions: newActions });
                                 }}
                               >
                                 <SelectTrigger className="bg-zinc-900/50 border-zinc-800 h-10">
@@ -1361,14 +1421,14 @@ export default function Dashboard({ user }: { user: any }) {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-800/20">
                               <div className="space-y-1.5">
                                 <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Painel de Ticket</Label>
-                                <Select 
+                                <Select
                                   value={action.panelId || ""}
                                   onValueChange={v => {
                                     const newActions = [...(config.customActions || [])];
                                     newActions[actionIndex].panelId = v;
                                     // Reset category if panel changes
                                     newActions[actionIndex].categoryId = undefined;
-                                    setConfig({...config, customActions: newActions});
+                                    setConfig({ ...config, customActions: newActions });
                                   }}
                                 >
                                   <SelectTrigger className="bg-zinc-900/50 border-zinc-800 h-10">
@@ -1383,13 +1443,13 @@ export default function Dashboard({ user }: { user: any }) {
                               </div>
                               <div className="space-y-1.5">
                                 <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Categoria do Ticket</Label>
-                                <Select 
+                                <Select
                                   value={action.categoryId || ""}
                                   disabled={!action.panelId}
                                   onValueChange={v => {
                                     const newActions = [...(config.customActions || [])];
                                     newActions[actionIndex].categoryId = v;
-                                    setConfig({...config, customActions: newActions});
+                                    setConfig({ ...config, customActions: newActions });
                                   }}
                                 >
                                   <SelectTrigger className="bg-zinc-900/50 border-zinc-800 h-10">
@@ -1408,23 +1468,24 @@ export default function Dashboard({ user }: { user: any }) {
                           {action.action === "role" && (
                             <div className="space-y-1.5 pt-2 border-t border-zinc-800/20">
                               <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Cargo para Gerenciar</Label>
-                              <HybridSelect 
-                                value={action.roleId || ""} 
+                              <HybridSelect
+                                value={action.roleId || ""}
                                 onChange={(v: string) => {
                                   const newActions = [...(config.customActions || [])];
                                   newActions[actionIndex].roleId = v;
-                                  setConfig({...config, customActions: newActions});
+                                  setConfig({ ...config, customActions: newActions });
                                 }}
                                 options={serverRoles}
                                 placeholder="Selecione o cargo..."
                                 type="role"
                                 icon={ShieldCheck}
+                                multiple={true}
                               />
                             </div>
                           )}
                         </div>
                       ))}
-                      
+
                       {(!config.customActions || config.customActions.length === 0) && (
                         <div className="py-12 text-center bg-zinc-950/20 rounded-2xl border border-dashed border-zinc-800">
                           <Bot className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
@@ -1449,7 +1510,7 @@ export default function Dashboard({ user }: { user: any }) {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Tipo de Componente (Botão ou Select)</Label>
-                        <Select value={config.componentType} onValueChange={v => setConfig({...config, componentType: v as any})}>
+                        <Select value={config.componentType} onValueChange={v => setConfig({ ...config, componentType: v as any })}>
                           <SelectTrigger className="bg-zinc-950/50 border-zinc-800 h-10">
                             <SelectValue placeholder="Selecione o tipo" />
                           </SelectTrigger>
@@ -1461,20 +1522,20 @@ export default function Dashboard({ user }: { user: any }) {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">ID do Painel (Identificador Único)</Label>
-                        <Input value={config.panelId} onChange={e => setConfig({...config, panelId: e.target.value.toLowerCase().replace(/\s+/g, "_")})} className="bg-zinc-950/50 border-zinc-800 font-mono" placeholder="Ex: suporte_geral" />
+                        <Input value={config.panelId} onChange={e => setConfig({ ...config, panelId: e.target.value.toLowerCase().replace(/\s+/g, "_") })} className="bg-zinc-950/50 border-zinc-800 font-mono" placeholder="Ex: suporte_geral" />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-zinc-800/50">
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Nome do Painel (Dashboard)</Label>
-                        <Input value={config.panelName} onChange={e => setConfig({...config, panelName: e.target.value})} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Suporte Geral" />
+                        <Input value={config.panelName} onChange={e => setConfig({ ...config, panelName: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Suporte Geral" />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Canal do Painel</Label>
-                        <HybridSelect 
-                          value={config.channelId || ""} 
-                          onChange={(v: string) => setConfig({...config, channelId: v})}
+                        <HybridSelect
+                          value={config.channelId || ""}
+                          onChange={(v: string) => setConfig({ ...config, channelId: v })}
                           options={serverChannels}
                           placeholder="Selecione o canal do embed..."
                           type="channel"
@@ -1483,9 +1544,9 @@ export default function Dashboard({ user }: { user: any }) {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Canal de Transcripts</Label>
-                        <HybridSelect 
-                          value={config.transcriptChannelId || ""} 
-                          onChange={(v: string) => setConfig({...config, transcriptChannelId: v})}
+                        <HybridSelect
+                          value={config.transcriptChannelId || ""}
+                          onChange={(v: string) => setConfig({ ...config, transcriptChannelId: v })}
                           options={serverChannels}
                           placeholder="Selecione o canal de logs..."
                           type="channel"
@@ -1502,8 +1563,8 @@ export default function Dashboard({ user }: { user: any }) {
                       <div className="space-y-4 bg-zinc-950/30 p-4 rounded-xl border border-zinc-800/50">
                         {selectedPanelId !== "main" && (
                           <div className="pb-4 mb-4 border-b border-zinc-800/50">
-                            <Button 
-                              variant="outline" 
+                            <Button
+                              variant="outline"
                               onClick={handleSetPrincipal}
                               disabled={isSaving}
                               className="w-full bg-indigo-500/10 border-indigo-500/30 text-indigo-400 hover:bg-indigo-500 hover:text-white transition-all gap-2"
@@ -1518,20 +1579,26 @@ export default function Dashboard({ user }: { user: any }) {
                         )}
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">IDs dos Administradores (Dashboard)</Label>
-                          <Input 
-                            value={config.adminIds?.join(", ")} 
-                            onChange={e => setConfig({...config, adminIds: e.target.value.split(",").map(s => s.trim()).filter(Boolean)})}
-                            className="bg-zinc-900/50 border-zinc-800 h-10 font-mono text-xs" 
-                            placeholder="IDs separados por vírgula" 
+                          <HybridSelect
+                            value={config.adminIds || []}
+                            onChange={(v: string) => setConfig({ ...config, adminIds: v ? v.split(",").map(s => s.trim()).filter(Boolean) : [] })}
+                            options={serverRoles}
+                            placeholder="Selecione os administradores..."
+                            type="role"
+                            icon={ShieldCheck}
+                            multiple={true}
                           />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">IDs Autorizados (View-Only)</Label>
-                          <Input 
-                            value={config.allowedIds?.join(", ")} 
-                            onChange={e => setConfig({...config, allowedIds: e.target.value.split(",").map(s => s.trim()).filter(Boolean)})}
-                            className="bg-zinc-900/50 border-zinc-800 h-10 font-mono text-xs" 
-                            placeholder="IDs separados por vírgula" 
+                          <HybridSelect
+                            value={config.allowedIds || []}
+                            onChange={(v: string) => setConfig({ ...config, allowedIds: v ? v.split(",").map(s => s.trim()).filter(Boolean) : [] })}
+                            options={serverRoles}
+                            placeholder="Selecione os cargos autorizados..."
+                            type="role"
+                            icon={ShieldCheck}
+                            multiple={true}
                           />
                         </div>
                       </div>
@@ -1550,7 +1617,7 @@ export default function Dashboard({ user }: { user: any }) {
               <Eye className="w-4 h-4 text-zinc-500" />
               <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Prévia em Tempo Real</span>
             </div>
-            
+
             <div className="bg-[#2b2d31] rounded-lg overflow-hidden shadow-2xl border border-black/20 font-sans">
               <div className="p-4 flex gap-3">
                 <div className="w-10 h-10 rounded-full bg-indigo-500 shrink-0 flex items-center justify-center">
@@ -1562,7 +1629,7 @@ export default function Dashboard({ user }: { user: any }) {
                     <span className="bg-[#5865f2] text-[10px] text-white px-1 rounded-sm font-bold">BOT</span>
                     <span className="text-[10px] text-zinc-400">Hoje às 12:00</span>
                   </div>
-                  
+
                   <div className="border-l-4 rounded-sm bg-[#1e1f22] p-4 space-y-3" style={{ borderColor: config.embedColor }}>
                     {config.embedAuthorName && (
                       <div className="flex items-center gap-2">
@@ -1570,22 +1637,22 @@ export default function Dashboard({ user }: { user: any }) {
                         <span className="text-xs font-bold text-white">{config.embedAuthorName}</span>
                       </div>
                     )}
-                    
+
                     <div className="space-y-1">
                       <h4 className="text-sm font-bold text-white">{config.embedTitle}</h4>
                       <div className="text-xs text-zinc-300 discord-markdown">
-                        <ReactMarkdown 
+                        <ReactMarkdown
                           remarkPlugins={[remarkGfm, remarkBreaks]}
                           components={{
-                            p: ({children}) => {
-                              const isSubtext = React.Children.toArray(children).some(child => 
+                            p: ({ children }) => {
+                              const isSubtext = React.Children.toArray(children).some(child =>
                                 typeof child === "string" && child.startsWith("-#")
                               );
-                              
+
                               if (isSubtext) {
                                 return (
                                   <span className="subtext">
-                                    {React.Children.map(children, child => 
+                                    {React.Children.map(children, child =>
                                       typeof child === "string" ? child.replace("-#", "") : child
                                     )}
                                   </span>
@@ -1601,7 +1668,7 @@ export default function Dashboard({ user }: { user: any }) {
                     </div>
 
                     {config.embedImage && <img src={config.embedImage} className="rounded-md mt-2 w-full max-h-[300px] object-cover" />}
-                    
+
                     {(config.embedFooterText || config.embedFooterIcon || config.embedTimestamp) && (
                       <div className="flex items-center gap-2 pt-1">
                         {config.embedFooterIcon && <img src={config.embedFooterIcon} className="w-4 h-4 rounded-full" />}
