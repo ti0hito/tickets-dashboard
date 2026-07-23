@@ -710,7 +710,8 @@ const DEFAULT_CONFIG: Partial<ITicketConfig> = {
   componentType: "button",
   categories: [],
   allowedIds: [],
-  adminIds: []
+  adminIds: [],
+  allowMemberAdd: true
 };
 
 export default function Dashboard({ user }: { user: any }) {
@@ -1552,6 +1553,38 @@ export default function Dashboard({ user }: { user: any }) {
                           type="channel"
                           icon={Hash}
                         />
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t border-zinc-800/50">
+                      <div className="flex items-center gap-2">
+                        <User className="w-4 h-4 text-indigo-500" />
+                        <Label className="text-xs uppercase tracking-wider text-indigo-500 font-bold">Permissões do Ticket</Label>
+                      </div>
+                      <div className="bg-zinc-950/30 p-4 rounded-xl border border-zinc-800/50">
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            <Label className="text-sm font-semibold text-zinc-200">Adicionar Membros</Label>
+                            <p className="text-[11px] text-zinc-500">
+                              Permite que o dono do ticket adicione outros membros. A equipe de suporte sempre pode adicionar.
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => setConfig({ ...config, allowMemberAdd: config.allowMemberAdd === false ? true : false })}
+                            className={cn(
+                              "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                              config.allowMemberAdd !== false ? "bg-indigo-600" : "bg-zinc-700"
+                            )}
+                            title={config.allowMemberAdd !== false ? "Clique para desativar" : "Clique para ativar"}
+                          >
+                            <span
+                              className={cn(
+                                "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                                config.allowMemberAdd !== false ? "translate-x-5" : "translate-x-0"
+                              )}
+                            />
+                          </button>
+                        </div>
                       </div>
                     </div>
 

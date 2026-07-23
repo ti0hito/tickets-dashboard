@@ -1,7 +1,7 @@
-import dns from 'dns';
-
-dns.setServers(['1.1.1.1', '1.0.0.1']);
-dns.setDefaultResultOrder('ipv4first');
+// import dns from 'dns';
+// 
+// dns.setServers(['1.1.1.1', '1.0.0.1']);
+// dns.setDefaultResultOrder('ipv4first');
 
 import mongoose from "mongoose";
 

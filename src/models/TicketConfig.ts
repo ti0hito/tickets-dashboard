@@ -19,6 +19,7 @@ export interface ITicketConfig {
     componentType: "button" | "select";
     allowedIds: string[];
     adminIds: string[];
+    allowMemberAdd?: boolean;
     categories: {
         id: string;
         name: string;
@@ -66,6 +67,7 @@ const ticketConfigSchema = new Schema<ITicketConfig>({
     componentType: { type: String, enum: ["button", "select"], default: "button" },
     allowedIds: { type: [String], default: [] },
     adminIds: { type: [String], default: [] },
+    allowMemberAdd: { type: Boolean, default: true },
     categories: [
         {
             id: { type: String, required: true },
