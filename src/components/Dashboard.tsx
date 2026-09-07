@@ -244,12 +244,12 @@ function OptionItem({ opt, optIndex, catIndex, qIndex, config, setConfig, dragHa
       </div>
       <Input
         placeholder="Opção"
-        maxLength={100}
+        maxLength={80}
         value={opt.label}
         onChange={e => {
           const newCats = [...(config.categories || [])];
           newCats[catIndex].questions![qIndex].options![optIndex].label = e.target.value;
-          newCats[catIndex].questions![qIndex].options![optIndex].value = e.target.value.toLowerCase().replace(/\s+/g, "_");
+          newCats[catIndex].questions![qIndex].options![optIndex].value = e.target.value.toLowerCase().replace(/\s+/g, "_").slice(0, 50);
           setConfig({ ...config, categories: newCats });
         }}
         className="h-8 text-xs bg-zinc-900/50 border-zinc-800 flex-1 px-2"
@@ -571,10 +571,12 @@ function CategoryCard({
             <div className="flex-1 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Nome</Label>
+                  <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">
+                    Nome (Máx {config.componentType === "select" ? 25 : 80})
+                  </Label>
                   <Input
                     value={cat.name}
-                    maxLength={100}
+                    maxLength={config.componentType === "select" ? 25 : 80}
                     onChange={e => {
                       const newCats = [...(config.categories || [])];
                       newCats[index].name = e.target.value;
@@ -587,6 +589,7 @@ function CategoryCard({
                   <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Emoji (ID)</Label>
                   <Input
                     value={cat.emoji}
+                    maxLength={100}
                     onChange={e => {
                       const newCats = [...(config.categories || [])];
                       newCats[index].emoji = e.target.value;
@@ -614,10 +617,10 @@ function CategoryCard({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Descrição</Label>
+                <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Descrição (Máx 50)</Label>
                 <Input
                   value={cat.description}
-                  maxLength={100}
+                  maxLength={50}
                   onChange={e => {
                     const newCats = [...(config.categories || [])];
                     newCats[index].description = e.target.value;
@@ -1527,8 +1530,8 @@ export default function Dashboard({ user }: { user: any }) {
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">ID do Painel (Identificador Único)</Label>
-                        <Input value={config.panelId} onChange={e => setConfig({ ...config, panelId: e.target.value.toLowerCase().replace(/\s+/g, "_") })} className="bg-zinc-950/50 border-zinc-800 font-mono" placeholder="Ex: suporte_geral" />
+                        <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">ID do Painel (Máx 50)</Label>
+                        <Input value={config.panelId} maxLength={50} onChange={e => setConfig({ ...config, panelId: e.target.value.toLowerCase().replace(/\s+/g, "_").slice(0, 50) })} className="bg-zinc-950/50 border-zinc-800 font-mono" placeholder="Ex: suporte_geral" />
                       </div>
                     </div>
 

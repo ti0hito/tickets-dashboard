@@ -47,28 +47,47 @@ export async function POST(request: Request) {
     const hasAccess = await checkGuildAccess(session.accessToken, updateData.guildId);
     if (!hasAccess) return NextResponse.json({ error: "Forbidden: No access to this guild" }, { status: 403 });
 
-    // Ensure panelId and panelName have defaults if missing
-    updateData.panelId = updateData.panelId || "main";
-    updateData.panelName = updateData.panelName || "Principal";
+    function trunc(s: any, max: number) {
+      const str = String(s || "");
+      return str.length > max ? str.slice(0, max) : str;
+    }
+
+    // Ensure panelId and panelName have defaults if missing + truncate to safe limits
+    updateData.panelId = trunc(updateData.panelId || "main", 50);
+    updateData.panelName = trunc(updateData.panelName || "Principal", 100);
+
+    // Truncate embed fields to Discord API limits
+    if (updateData.embedTitle !== undefined) updateData.embedTitle = trunc(updateData.embedTitle, 256);
+    if (updateData.embedDescription !== undefined) updateData.embedDescription = trunc(updateData.embedDescription, 4096);
+    if (updateData.embedColor !== undefined) updateData.embedColor = trunc(updateData.embedColor, 20);
+    if (updateData.embedAuthorName !== undefined) updateData.embedAuthorName = trunc(updateData.embedAuthorName, 256);
+    if (updateData.embedAuthorIcon !== undefined) updateData.embedAuthorIcon = trunc(updateData.embedAuthorIcon, 2048);
+    if (updateData.embedThumbnail !== undefined) updateData.embedThumbnail = trunc(updateData.embedThumbnail, 2048);
+    if (updateData.embedImage !== undefined) updateData.embedImage = trunc(updateData.embedImage, 2048);
+    if (updateData.embedFooterText !== undefined) updateData.embedFooterText = trunc(updateData.embedFooterText, 2048);
+    if (updateData.embedFooterIcon !== undefined) updateData.embedFooterIcon = trunc(updateData.embedFooterIcon, 2048);
 
     // Clean up categories to ensure they match the schema
     if (updateData.categories) {
+      const compType = updateData.componentType;
+      const CAT_NAME_MAX = compType === "select" ? 25 : 80;
+
       updateData.categories = updateData.categories.map((cat: any) => ({
         id: String(cat.id || Math.random().toString(36).substr(2, 9)),
-        name: String(cat.name || ""),
-        description: String(cat.description || ""),
-        emoji: String(cat.emoji || "🎫"),
+        name: trunc(cat.name, CAT_NAME_MAX),
+        description: trunc(cat.description, 50),
+        emoji: trunc(cat.emoji, 100),
         roleId: String(cat.roleId || ""),
         questions: (cat.questions || []).map((q: any) => ({
-          label: String(q.label || ""),
-          placeholder: String(q.placeholder || ""),
+          label: trunc(q.label, 45),
+          placeholder: trunc(q.placeholder, 100),
           style: String(q.style || "short"),
           required: Boolean(q.required),
           minValues: Number(q.minValues) || 0,
           maxValues: Number(q.maxValues) || 0,
           options: (q.options || []).map((opt: any) => ({
-            label: String(opt.label || ""),
-            value: String(opt.value || "")
+            label: trunc(opt.label, 80),
+            value: trunc(opt.value, 50)
           }))
         }))
       }));
@@ -77,10 +96,10 @@ export async function POST(request: Request) {
     // Clean up customActions if present
     if (updateData.customActions) {
       updateData.customActions = updateData.customActions.map((action: any) => ({
-        customId: String(action.customId || ""),
+        customId: trunc(action.customId, 100),
         action: String(action.action || "ticket"),
-        panelId: action.panelId ? String(action.panelId) : undefined,
-        categoryId: action.categoryId ? String(action.categoryId) : undefined,
+        panelId: action.panelId ? trunc(action.panelId, 50) : undefined,
+        categoryId: action.categoryId ? trunc(action.categoryId, 50) : undefined,
         roleId: action.roleId ? String(action.roleId) : undefined
       }));
     }
