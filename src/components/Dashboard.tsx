@@ -244,6 +244,7 @@ function OptionItem({ opt, optIndex, catIndex, qIndex, config, setConfig, dragHa
       </div>
       <Input
         placeholder="Opção"
+        maxLength={100}
         value={opt.label}
         onChange={e => {
           const newCats = [...(config.categories || [])];
@@ -328,6 +329,7 @@ function QuestionCard({ q, qIndex, catIndex, config, setConfig, dragHandleProps,
           <Label className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest ml-1">Placeholder</Label>
           <Input
             placeholder="Ex: Digite sua resposta..."
+            maxLength={100}
             value={q.placeholder}
             onChange={e => {
               const newCats = [...(config.categories || [])];
@@ -572,6 +574,7 @@ function CategoryCard({
                   <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Nome</Label>
                   <Input
                     value={cat.name}
+                    maxLength={100}
                     onChange={e => {
                       const newCats = [...(config.categories || [])];
                       newCats[index].name = e.target.value;
@@ -614,6 +617,7 @@ function CategoryCard({
                 <Label className="text-[10px] font-bold text-zinc-500 uppercase ml-1 tracking-widest">Descrição</Label>
                 <Input
                   value={cat.description}
+                  maxLength={100}
                   onChange={e => {
                     const newCats = [...(config.categories || [])];
                     newCats[index].description = e.target.value;
@@ -1255,11 +1259,11 @@ export default function Dashboard({ user }: { user: any }) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">Nome do Autor</Label>
-                          <Input value={config.embedAuthorName} onChange={e => setConfig({ ...config, embedAuthorName: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Shiro Support" />
+                          <Input value={config.embedAuthorName} maxLength={256} onChange={e => setConfig({ ...config, embedAuthorName: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Shiro Support" />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">URL do Ícone do Autor</Label>
-                          <Input value={config.embedAuthorIcon} onChange={e => setConfig({ ...config, embedAuthorIcon: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
+                          <Input value={config.embedAuthorIcon} maxLength={2048} onChange={e => setConfig({ ...config, embedAuthorIcon: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
                         </div>
                       </div>
                     </div>
@@ -1268,7 +1272,7 @@ export default function Dashboard({ user }: { user: any }) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                           <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Título do Painel</Label>
-                          <Input value={config.embedTitle} onChange={e => setConfig({ ...config, embedTitle: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Central de Atendimento" />
+                          <Input value={config.embedTitle} maxLength={256} onChange={e => setConfig({ ...config, embedTitle: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Central de Atendimento" />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Cor de Destaque</Label>
@@ -1280,7 +1284,7 @@ export default function Dashboard({ user }: { user: any }) {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Mensagem de Boas-vindas</Label>
-                        <Textarea value={config.embedDescription} onChange={e => setConfig({ ...config, embedDescription: e.target.value })} className="bg-zinc-950/50 border-zinc-800 min-h-[120px] resize-none" placeholder="Digite as instruções..." />
+                        <Textarea value={config.embedDescription} maxLength={4096} onChange={e => setConfig({ ...config, embedDescription: e.target.value })} className="bg-zinc-950/50 border-zinc-800 min-h-[120px] resize-none" placeholder="Digite as instruções..." />
                       </div>
                     </div>
 
@@ -1289,11 +1293,11 @@ export default function Dashboard({ user }: { user: any }) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">Thumbnail (Canto)</Label>
-                          <Input value={config.embedThumbnail} onChange={e => setConfig({ ...config, embedThumbnail: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
+                          <Input value={config.embedThumbnail} maxLength={2048} onChange={e => setConfig({ ...config, embedThumbnail: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-[10px] text-zinc-500 font-bold uppercase ml-1">Imagem Principal</Label>
-                          <Input value={config.embedImage} onChange={e => setConfig({ ...config, embedImage: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
+                          <Input value={config.embedImage} maxLength={2048} onChange={e => setConfig({ ...config, embedImage: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="https://..." />
                         </div>
                       </div>
                     </div>
@@ -1388,6 +1392,7 @@ export default function Dashboard({ user }: { user: any }) {
                               </Label>
                               <Input
                                 value={action.customId}
+                                maxLength={100}
                                 onChange={e => {
                                   const newActions = [...(config.customActions || [])];
                                   newActions[actionIndex].customId = e.target.value;
@@ -1530,7 +1535,7 @@ export default function Dashboard({ user }: { user: any }) {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-zinc-800/50">
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Nome do Painel (Dashboard)</Label>
-                        <Input value={config.panelName} onChange={e => setConfig({ ...config, panelName: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Suporte Geral" />
+                        <Input value={config.panelName} maxLength={100} onChange={e => setConfig({ ...config, panelName: e.target.value })} className="bg-zinc-950/50 border-zinc-800" placeholder="Ex: Suporte Geral" />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Canal do Painel</Label>
