@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Bot, ChevronRight, LogOut, ShieldCheck, Server } from "lucide-react";
+import { Bot, ChevronRight, LogOut, ShieldCheck, Server, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface Guild {
@@ -15,9 +15,11 @@ interface GuildSelectionProps {
   guilds: Guild[];
   onSelect: (guildId: string) => void;
   user: any;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
-export default function GuildSelection({ guilds, onSelect, user }: GuildSelectionProps) {
+export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRefreshing }: GuildSelectionProps) {
   return (
     <div className="relative flex items-center justify-center min-h-screen bg-[#09090b] overflow-hidden p-6">
       {/* Background Orbs */}
@@ -44,17 +46,33 @@ export default function GuildSelection({ guilds, onSelect, user }: GuildSelectio
               </div>
             </div>
             
-            <div className="flex items-center gap-3 bg-zinc-950/50 p-2 rounded-xl border border-zinc-800/50">
-              <img 
-                src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`} 
-                className="w-8 h-8 rounded-full border border-zinc-800" 
-                alt={user.username}
-              />
-              <div className="flex flex-col items-start pr-2">
-                <span className="text-xs font-bold leading-none">{user.username}</span>
-                <a href="/api/auth/logout" className="text-[10px] text-red-400 hover:text-red-300 transition-colors mt-1 flex items-center gap-1">
-                  <LogOut className="w-2.5 h-2.5" /> Sair
-                </a>
+            <div className="flex items-center gap-2">
+              {onRefresh && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onRefresh}
+                  disabled={isRefreshing}
+                  className="border-zinc-800 bg-zinc-950/50 hover:bg-zinc-800 text-zinc-300 gap-1.5 text-xs h-9"
+                  title="Sincronizar Lista de Servidores"
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-indigo-400" : ""}`} />
+                  <span className="hidden sm:inline">Sincronizar</span>
+                </Button>
+              )}
+
+              <div className="flex items-center gap-3 bg-zinc-950/50 p-2 rounded-xl border border-zinc-800/50">
+                <img 
+                  src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`} 
+                  className="w-8 h-8 rounded-full border border-zinc-800" 
+                  alt={user.username}
+                />
+                <div className="flex flex-col items-start pr-2">
+                  <span className="text-xs font-bold leading-none">{user.username}</span>
+                  <a href="/api/auth/logout" className="text-[10px] text-red-400 hover:text-red-300 transition-colors mt-1 flex items-center gap-1">
+                    <LogOut className="w-2.5 h-2.5" /> Sair
+                  </a>
+                </div>
               </div>
             </div>
           </CardHeader>
@@ -114,7 +132,10 @@ export default function GuildSelection({ guilds, onSelect, user }: GuildSelectio
               {guilds.length > 0 && (
                 <Button 
                   variant="outline" 
-                  onClick={() => window.open("https://discord.com/api/oauth2/authorize?client_id=1452768777585299486&permissions=1452768777585299486&scope=bot%20applications.commands", "_blank")}
+                  onClick={() => {
+                    window.open("https://discord.com/api/oauth2/authorize?client_id=1452768777585299486&permissions=1452768777585299486&scope=bot%20applications.commands", "_blank");
+                    if (onRefresh) setTimeout(() => onRefresh(), 3000);
+                  }}
                   className="w-full border-zinc-800 bg-zinc-950/30 hover:bg-zinc-800/50 text-zinc-400 hover:text-zinc-100 transition-all border-dashed"
                 >
                   <Bot className="w-4 h-4 mr-2" />

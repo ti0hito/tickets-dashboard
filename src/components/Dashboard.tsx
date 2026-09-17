@@ -745,28 +745,36 @@ export default function Dashboard({ user }: { user: any }) {
     })
   );
 
+  const [isRefreshingGuilds, setIsRefreshingGuilds] = useState(false);
+
   useEffect(() => {
     fetchGuilds();
+
+    const handleFocus = () => {
+      fetchGuilds(true);
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
   }, []);
 
-  const fetchGuilds = async () => {
-    setIsLoading(true);
+  const fetchGuilds = async (forceRefresh = false) => {
+    if (forceRefresh) {
+      setIsRefreshingGuilds(true);
+    } else {
+      setIsLoading(true);
+    }
     try {
-      const res = await fetch("/api/guilds");
+      const res = await fetch(forceRefresh ? "/api/guilds?refresh=true" : "/api/guilds");
       const data = await res.json();
       if (Array.isArray(data)) {
         setGuilds(data);
-        const lastGuildId = localStorage.getItem("lastGuildId");
-        // Don't auto-select anymore, wait for user input unless they have it saved
-        if (lastGuildId && data.find(g => g.id === lastGuildId)) {
-          // Optional: we can still auto-select if you want, but for "intermediary page" 
-          // we should probably let them choose. Let's keep it manual for now.
-        }
+        if (forceRefresh) toast.success("Lista de servidores atualizada!");
       }
     } catch (error) {
       toast.error("Erro ao carregar servidores.");
     } finally {
       setIsLoading(false);
+      setIsRefreshingGuilds(false);
     }
   };
 
@@ -1109,7 +1117,15 @@ export default function Dashboard({ user }: { user: any }) {
   );
 
   if (!isGuildSelected) {
-    return <GuildSelection guilds={guilds} user={user} onSelect={handleGuildChange} />;
+    return (
+      <GuildSelection
+        guilds={guilds}
+        user={user}
+        onSelect={handleGuildChange}
+        onRefresh={() => fetchGuilds(true)}
+        isRefreshing={isRefreshingGuilds}
+      />
+    );
   }
 
   return (
