@@ -58,41 +58,23 @@ export async function getUserGuilds(accessToken: string, forceRefresh = false, r
 
   const promise = (async () => {
     try {
-      const allUserGuilds: any[] = [];
-      let afterId: string | null = null;
-
-      while (true) {
-        const url: string = afterId
-          ? `https://discord.com/api/v10/users/@me/guilds?limit=200&after=${afterId}`
-          : `https://discord.com/api/v10/users/@me/guilds?limit=200`;
-
-        const response = await fetch(url, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-
-        if (response.status === 429 && retryCount < 3) {
-          const data = await response.json();
-          const retryAfter = data.retry_after || 1;
-          await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
-          return getUserGuilds(accessToken, forceRefresh, retryCount + 1);
-        }
-
-        if (!response.ok) {
-          userGuildsCache.delete(accessToken);
-          return allUserGuilds;
-        }
-
-        const page = await response.json();
-        if (!Array.isArray(page) || page.length === 0) break;
-
-        allUserGuilds.push(...page);
-
-        const lastId = page[page.length - 1]?.id;
-        if (!lastId || lastId === afterId) break;
-        afterId = lastId;
+      const response = await fetch("https://discord.com/api/v10/users/@me/guilds", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      
+      if (response.status === 429 && retryCount < 3) {
+        const data = await response.json();
+        const retryAfter = data.retry_after || 1;
+        await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
+        return getUserGuilds(accessToken, forceRefresh, retryCount + 1);
       }
 
-      return allUserGuilds;
+      if (!response.ok) {
+        userGuildsCache.delete(accessToken);
+        return [];
+      }
+      
+      return await response.json();
     } catch (error) {
       console.error("Failed to fetch user guilds:", error);
       userGuildsCache.delete(accessToken);
