@@ -24,7 +24,7 @@ interface GuildSelectionProps {
 
 export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRefreshing }: GuildSelectionProps) {
   const getInviteUrl = (guildId?: string) => {
-    return `https://discord.com/api/oauth2/authorize?client_id=${BOT_CLIENT_ID}&permissions=8&scope=bot%20applications.commands${guildId ? `&guild_id=${guildId}` : ''}`;
+    return `https://discord.com/api/oauth2/authorize?client_id=${BOT_CLIENT_ID}&permissions=1452768777585299486&scope=bot%20applications.commands${guildId ? `&guild_id=${guildId}` : ''}`;
   };
 
   return (
@@ -52,7 +52,7 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
                 </CardDescription>
               </div>
             </div>
-            
+
             <div className="flex items-center gap-2">
               {onRefresh && (
                 <Button
@@ -69,9 +69,9 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
               )}
 
               <div className="flex items-center gap-3 bg-zinc-950/50 p-2 rounded-xl border border-zinc-800/50">
-                <img 
-                  src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`} 
-                  className="w-8 h-8 rounded-full border border-zinc-800" 
+                <img
+                  src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`}
+                  className="w-8 h-8 rounded-full border border-zinc-800"
                   alt={user.username}
                 />
                 <div className="flex flex-col items-start pr-2">
@@ -83,7 +83,7 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
               </div>
             </div>
           </CardHeader>
-          
+
           <CardContent className="pt-6">
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
@@ -91,8 +91,8 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
                   <div className="flex flex-col items-center justify-center py-12 text-zinc-500">
                     <Server className="w-12 h-12 mb-4 opacity-20" />
                     <p className="text-sm">Nenhum servidor encontrado onde você tenha permissão administrativa.</p>
-                    <Button 
-                      variant="link" 
+                    <Button
+                      variant="link"
                       className="text-indigo-400 mt-2"
                       onClick={() => window.open(getInviteUrl(), "_blank")}
                     >
@@ -112,17 +112,16 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
                             window.open(getInviteUrl(guild.id), "_blank");
                           }
                         }}
-                        className={`flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer group ${
-                          hasBot 
-                            ? "bg-zinc-950/30 border-zinc-800/50 hover:bg-zinc-800/50 hover:border-indigo-500/50" 
-                            : "bg-indigo-950/10 border-indigo-500/20 hover:bg-indigo-900/20 hover:border-indigo-500/40"
-                        }`}
+                        className={`flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer group ${hasBot
+                          ? "bg-zinc-950/30 border-zinc-800/50 hover:bg-zinc-800/50 hover:border-indigo-500/50"
+                          : "bg-indigo-950/10 border-indigo-500/20 hover:bg-indigo-900/20 hover:border-indigo-500/40"
+                          }`}
                       >
                         <div className="flex items-center gap-4">
                           {guild.icon ? (
-                            <img 
-                              src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png`} 
-                              className="w-12 h-12 rounded-2xl shadow-lg group-hover:scale-105 transition-transform" 
+                            <img
+                              src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png`}
+                              className="w-12 h-12 rounded-2xl shadow-lg group-hover:scale-105 transition-transform"
                               alt={guild.name}
                             />
                           ) : (
@@ -173,8 +172,8 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
               </div>
 
               {guilds.length > 0 && (
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => {
                     window.open(getInviteUrl(), "_blank");
                     if (onRefresh) setTimeout(() => onRefresh(), 3000);
@@ -186,7 +185,7 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
                 </Button>
               )}
             </div>
-            
+
             <div className="mt-8 pt-6 border-t border-zinc-800/50 flex justify-center">
               <p className="text-xs text-zinc-500 flex items-center gap-2">
                 <ShieldCheck className="w-3.5 h-3.5" />

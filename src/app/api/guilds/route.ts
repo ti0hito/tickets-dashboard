@@ -3,9 +3,46 @@ import { getSession, getUserGuilds } from "@/lib/auth";
 import axios from "axios";
 
 const DISCORD_API = "https://discord.com/api/v10";
+const PROD_TOKEN = "MTQ1Mjc2ODc3NzU4NTI5OTQ4Ng.GNs29R.BrJjLDlJ_1Rs2pEUGHCu0bOYPjPJh5Utso9NBY";
 
 // Cache bot guilds to prevent Rate Limits on the bot token
 let botGuildsPromiseCache: { promise: Promise<string[]>, expiresAt: number } | null = null;
+
+async function fetchAllBotGuilds(retryCount = 0): Promise<string[]> {
+  const token = (process.env.TOKEN || PROD_TOKEN).trim();
+  const allGuildIds: string[] = [];
+  let afterId: string | null = null;
+
+  try {
+    while (true) {
+      const url: string = afterId
+        ? `${DISCORD_API}/users/@me/guilds?limit=200&after=${afterId}`
+        : `${DISCORD_API}/users/@me/guilds?limit=200`;
+
+      const res = await axios.get(url, {
+        headers: { Authorization: `Bot ${token}` },
+      });
+
+      const guilds = res.data || [];
+      for (const g of guilds) {
+        allGuildIds.push(g.id);
+      }
+
+      if (guilds.length < 200) break;
+      afterId = guilds[guilds.length - 1].id;
+    }
+    return allGuildIds;
+  } catch (error: any) {
+    if (error.response && error.response.status === 429 && retryCount < 3) {
+      const retryAfter = error.response.data?.retry_after || 1;
+      console.log(`[Bot] Rate limited. Retrying after ${retryAfter}s...`);
+      await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
+      return fetchAllBotGuilds(retryCount + 1);
+    }
+    console.error("Error in fetchAllBotGuilds:", error.response?.data || error.message);
+    throw error;
+  }
+}
 
 function getBotGuilds(retryCount = 0, forceRefresh = false): Promise<string[]> {
   const now = Date.now();
@@ -13,17 +50,9 @@ function getBotGuilds(retryCount = 0, forceRefresh = false): Promise<string[]> {
     return botGuildsPromiseCache.promise;
   }
 
-  const fetchPromise = axios.get(`${DISCORD_API}/users/@me/guilds?limit=200`, {
-    headers: { Authorization: `Bot ${process.env.TOKEN}` },
-  }).then(res => res.data.map((g: any) => g.id)).catch(async error => {
-    if (error.response && error.response.status === 429 && retryCount < 3) {
-      const retryAfter = error.response.data.retry_after || 1;
-      console.log(`[Bot] Rate limited. Retrying after ${retryAfter}s...`);
-      await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
-      return getBotGuilds(retryCount + 1, forceRefresh);
-    }
+  const fetchPromise = fetchAllBotGuilds(retryCount).catch(err => {
     botGuildsPromiseCache = null;
-    throw error;
+    throw err;
   });
 
   botGuildsPromiseCache = {
@@ -48,7 +77,7 @@ export async function GET(request: NextRequest) {
     // Fetch user guilds using cached function
     const userGuilds = await getUserGuilds(session.accessToken, forceRefresh);
 
-    // Fetch bot guilds using cached function
+    // Fetch bot guilds with pagination using cached function
     const botGuilds = await getBotGuilds(0, forceRefresh);
 
     // Filter guilds where user has permissions and attach hasBot flag
