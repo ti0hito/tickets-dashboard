@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Bot, ChevronRight, LogOut, ShieldCheck, Server, RotateCcw, Plus } from "lucide-react";
 import { motion } from "framer-motion";
 
-const BOT_CLIENT_ID = "1425747309177737257";
+const BOT_CLIENT_ID = "1452768777585299486";
 
 interface Guild {
   id: string;
