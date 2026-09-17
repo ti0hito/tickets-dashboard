@@ -66,7 +66,7 @@ export async function getUserGuilds(accessToken: string, forceRefresh = false, r
         const data = await response.json();
         const retryAfter = data.retry_after || 1;
         await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
-        return getUserGuilds(accessToken, retryCount + 1);
+        return getUserGuilds(accessToken, forceRefresh, retryCount + 1);
       }
 
       if (!response.ok) {
