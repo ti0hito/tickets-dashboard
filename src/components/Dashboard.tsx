@@ -749,15 +749,9 @@ export default function Dashboard({ user }: { user: any }) {
 
   useEffect(() => {
     fetchGuilds();
-
-    const handleFocus = () => {
-      fetchGuilds(true);
-    };
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
   }, []);
 
-  const fetchGuilds = async (forceRefresh = false) => {
+  const fetchGuilds = async (forceRefresh = false, showToast = false) => {
     if (forceRefresh) {
       setIsRefreshingGuilds(true);
     } else {
@@ -768,7 +762,7 @@ export default function Dashboard({ user }: { user: any }) {
       const data = await res.json();
       if (Array.isArray(data)) {
         setGuilds(data);
-        if (forceRefresh) toast.success("Lista de servidores atualizada!");
+        if (showToast) toast.success("Lista de servidores atualizada!");
       }
     } catch (error) {
       toast.error("Erro ao carregar servidores.");
@@ -1122,7 +1116,7 @@ export default function Dashboard({ user }: { user: any }) {
         guilds={guilds}
         user={user}
         onSelect={handleGuildChange}
-        onRefresh={() => fetchGuilds(true)}
+        onRefresh={() => fetchGuilds(true, true)}
         isRefreshing={isRefreshingGuilds}
       />
     );

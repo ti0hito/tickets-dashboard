@@ -2,13 +2,16 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Bot, ChevronRight, LogOut, ShieldCheck, Server, RotateCcw } from "lucide-react";
+import { Bot, ChevronRight, LogOut, ShieldCheck, Server, RotateCcw, Plus } from "lucide-react";
 import { motion } from "framer-motion";
+
+const BOT_CLIENT_ID = "1425747309177737257";
 
 interface Guild {
   id: string;
   name: string;
   icon: string | null;
+  hasBot?: boolean;
 }
 
 interface GuildSelectionProps {
@@ -20,6 +23,10 @@ interface GuildSelectionProps {
 }
 
 export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRefreshing }: GuildSelectionProps) {
+  const getInviteUrl = (guildId?: string) => {
+    return `https://discord.com/api/oauth2/authorize?client_id=${BOT_CLIENT_ID}&permissions=8&scope=bot%20applications.commands${guildId ? `&guild_id=${guildId}` : ''}`;
+  };
+
   return (
     <div className="relative flex items-center justify-center min-h-screen bg-[#09090b] overflow-hidden p-6">
       {/* Background Orbs */}
@@ -36,7 +43,7 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
           <CardHeader className="flex flex-row items-center justify-between border-b border-zinc-800/50 pb-6">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
-                <img src="https://i.imgur.com/8yhxfpq.png" className="w-10 h-10" />
+                <img src="https://i.imgur.com/8yhxfpq.png" className="w-10 h-10" alt="Logo" />
               </div>
               <div>
                 <CardTitle className="text-2xl font-bold tracking-tight">Seus Servidores</CardTitle>
@@ -83,49 +90,85 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
                 {guilds.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-zinc-500">
                     <Server className="w-12 h-12 mb-4 opacity-20" />
-                    <p className="text-sm">Nenhum servidor encontrado com o bot adicionado.</p>
+                    <p className="text-sm">Nenhum servidor encontrado onde você tenha permissão administrativa.</p>
                     <Button 
                       variant="link" 
                       className="text-indigo-400 mt-2"
-                      onClick={() => window.open("https://discord.com/api/oauth2/authorize?client_id=1452768777585299486&permissions=1452768777585299486&scope=bot%20applications.commands", "_blank")}
+                      onClick={() => window.open(getInviteUrl(), "_blank")}
                     >
                       Adicionar Bot a um Servidor
                     </Button>
                   </div>
                 ) : (
-                  guilds.map((guild) => (
-                    <button
-                      key={guild.id}
-                      onClick={() => onSelect(guild.id)}
-                      className="flex items-center justify-between p-4 rounded-xl bg-zinc-950/30 border border-zinc-800/50 hover:bg-zinc-800/50 hover:border-indigo-500/50 transition-all group"
-                    >
-                      <div className="flex items-center gap-4">
-                        {guild.icon ? (
-                          <img 
-                            src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png`} 
-                            className="w-12 h-12 rounded-2xl shadow-lg group-hover:scale-105 transition-transform" 
-                            alt={guild.name}
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center group-hover:scale-105 transition-transform shadow-lg">
-                            <span className="text-lg font-bold text-zinc-500">
-                              {guild.name.charAt(0)}
+                  guilds.map((guild) => {
+                    const hasBot = guild.hasBot !== false;
+                    return (
+                      <div
+                        key={guild.id}
+                        onClick={() => {
+                          if (hasBot) {
+                            onSelect(guild.id);
+                          } else {
+                            window.open(getInviteUrl(guild.id), "_blank");
+                          }
+                        }}
+                        className={`flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer group ${
+                          hasBot 
+                            ? "bg-zinc-950/30 border-zinc-800/50 hover:bg-zinc-800/50 hover:border-indigo-500/50" 
+                            : "bg-indigo-950/10 border-indigo-500/20 hover:bg-indigo-900/20 hover:border-indigo-500/40"
+                        }`}
+                      >
+                        <div className="flex items-center gap-4">
+                          {guild.icon ? (
+                            <img 
+                              src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png`} 
+                              className="w-12 h-12 rounded-2xl shadow-lg group-hover:scale-105 transition-transform" 
+                              alt={guild.name}
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center group-hover:scale-105 transition-transform shadow-lg">
+                              <span className="text-lg font-bold text-zinc-500">
+                                {guild.name.charAt(0)}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex flex-col items-start">
+                            <span className="font-bold text-zinc-200 group-hover:text-white transition-colors">
+                              {guild.name}
                             </span>
-                          </div>
-                        )}
-                        <div className="flex flex-col items-start">
-                          <span className="font-bold text-zinc-200 group-hover:text-white transition-colors">
-                            {guild.name}
-                          </span>
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <ShieldCheck className="w-3 h-3 text-emerald-500" />
-                            <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-medium">Administrador</span>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              {hasBot ? (
+                                <>
+                                  <ShieldCheck className="w-3 h-3 text-emerald-500" />
+                                  <span className="text-[10px] text-emerald-400 font-semibold tracking-wider uppercase">ATIVO</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Bot className="w-3 h-3 text-indigo-400" />
+                                  <span className="text-[10px] text-indigo-400 font-semibold tracking-wider uppercase">Bot Ausente</span>
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
+
+                        {hasBot ? (
+                          <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
+                        ) : (
+                          <Button
+                            size="sm"
+                            className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs h-8 px-3 gap-1.5 rounded-lg shadow-md"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              window.open(getInviteUrl(guild.id), "_blank");
+                            }}
+                          >
+                            <Plus className="w-3.5 h-3.5" /> Adicionar Bot
+                          </Button>
+                        )}
                       </div>
-                      <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
-                    </button>
-                  ))
+                    );
+                  })
                 )}
               </div>
 
@@ -133,7 +176,7 @@ export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRe
                 <Button 
                   variant="outline" 
                   onClick={() => {
-                    window.open("https://discord.com/api/oauth2/authorize?client_id=1452768777585299486&permissions=1452768777585299486&scope=bot%20applications.commands", "_blank");
+                    window.open(getInviteUrl(), "_blank");
                     if (onRefresh) setTimeout(() => onRefresh(), 3000);
                   }}
                   className="w-full border-zinc-800 bg-zinc-950/30 hover:bg-zinc-800/50 text-zinc-400 hover:text-zinc-100 transition-all border-dashed"

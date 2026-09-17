@@ -51,15 +51,16 @@ export async function GET(request: NextRequest) {
     // Fetch bot guilds using cached function
     const botGuilds = await getBotGuilds(0, forceRefresh);
 
-    // Filter guilds where user has permissions and bot is present
+    // Filter guilds where user has permissions and attach hasBot flag
     const manageableGuilds = userGuilds.filter((guild: any) => {
       const isOwner = guild.owner;
       const isAdmin = (BigInt(guild.permissions) & BigInt(0x8)) === BigInt(0x8);
       const canManage = (BigInt(guild.permissions) & BigInt(0x20)) === BigInt(0x20);
-      const botPresent = botGuilds.includes(guild.id);
-      
-      return (isOwner || isAdmin || canManage) && botPresent;
-    });
+      return isOwner || isAdmin || canManage;
+    }).map((guild: any) => ({
+      ...guild,
+      hasBot: botGuilds.includes(guild.id)
+    }));
 
     return NextResponse.json(manageableGuilds);
   } catch (error: any) {
