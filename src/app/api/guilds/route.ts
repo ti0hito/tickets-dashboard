@@ -24,12 +24,15 @@ async function fetchAllBotGuilds(retryCount = 0): Promise<string[]> {
       });
 
       const guilds = res.data || [];
+      if (!Array.isArray(guilds) || guilds.length === 0) break;
+
       for (const g of guilds) {
         allGuildIds.push(g.id);
       }
 
-      if (guilds.length < 200) break;
-      afterId = guilds[guilds.length - 1].id;
+      const lastId = guilds[guilds.length - 1]?.id;
+      if (!lastId || lastId === afterId) break;
+      afterId = lastId;
     }
     return allGuildIds;
   } catch (error: any) {
