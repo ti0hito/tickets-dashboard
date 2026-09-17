@@ -24,7 +24,7 @@ interface GuildSelectionProps {
 
 export default function GuildSelection({ guilds, onSelect, user, onRefresh, isRefreshing }: GuildSelectionProps) {
   const getInviteUrl = (guildId?: string) => {
-    return `https://discord.com/api/oauth2/authorize?client_id=${BOT_CLIENT_ID}&permissions=1452768777585299486&scope=bot%20applications.commands${guildId ? `&guild_id=${guildId}` : ''}`;
+    return `https://discord.com/api/oauth2/authorize?client_id=${BOT_CLIENT_ID}&permissions=8&scope=bot%20applications.commands${guildId ? `&guild_id=${guildId}` : ''}`;
   };
 
   return (
