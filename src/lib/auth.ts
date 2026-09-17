@@ -46,13 +46,13 @@ export async function updateSession(request: NextRequest) {
 // Cache object for user guilds to prevent Discord API rate limits
 const userGuildsCache = new Map<string, { expiresAt: number, promise: Promise<any[]> }>();
 
-export async function getUserGuilds(accessToken: string, retryCount = 0): Promise<any[]> {
+export async function getUserGuilds(accessToken: string, forceRefresh = false, retryCount = 0): Promise<any[]> {
   if (!accessToken) return [];
 
   const now = Date.now();
   const cached = userGuildsCache.get(accessToken);
 
-  if (cached && cached.expiresAt > now) {
+  if (!forceRefresh && cached && cached.expiresAt > now) {
     return cached.promise;
   }
 
