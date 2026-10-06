@@ -20,6 +20,9 @@ export interface ITicketConfig {
     allowedIds: string[];
     adminIds: string[];
     allowMemberAdd?: boolean;
+    /** "embed" publica o embed clássico; "v2" publica a mensagem Components V2 de messageV2. */
+    messageMode?: "embed" | "v2";
+    messageV2?: { components: any[] };
     categories: {
         id: string;
         name: string;
@@ -68,6 +71,8 @@ const ticketConfigSchema = new Schema<ITicketConfig>({
     allowedIds: { type: [String], default: [] },
     adminIds: { type: [String], default: [] },
     allowMemberAdd: { type: Boolean, default: true },
+    messageMode: { type: String, enum: ["embed", "v2"], default: "embed" },
+    messageV2: { type: Schema.Types.Mixed },
     categories: [
         {
             id: { type: String, required: true },
@@ -107,7 +112,7 @@ const ticketConfigSchema = new Schema<ITicketConfig>({
 ticketConfigSchema.index({ guildId: 1, panelId: 1 }, { unique: true });
 
 // Force update schema if field is missing in development/hot-reload
-if (models.TicketConfig && !models.TicketConfig.schema.paths["categories.questions.minValues"]) {
+if (models.TicketConfig && (!models.TicketConfig.schema.paths["categories.questions.minValues"] || !models.TicketConfig.schema.paths["messageMode"])) {
     delete (mongoose as any).models.TicketConfig;
 }
 

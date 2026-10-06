@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import { TicketConfig } from "@/models/TicketConfig";
 import { getSession, checkGuildAccess } from "@/lib/auth";
+import { normalizeMessage } from "discord-builder/core";
 
 export async function GET(request: Request) {
   await dbConnect();
@@ -66,6 +67,10 @@ export async function POST(request: Request) {
     if (updateData.embedImage !== undefined) updateData.embedImage = trunc(updateData.embedImage, 2048);
     if (updateData.embedFooterText !== undefined) updateData.embedFooterText = trunc(updateData.embedFooterText, 2048);
     if (updateData.embedFooterIcon !== undefined) updateData.embedFooterIcon = trunc(updateData.embedFooterIcon, 2048);
+
+    // Formato de publicação e mensagem V2 (o builder só guarda campos que o Discord aceita)
+    if (updateData.messageMode !== undefined) updateData.messageMode = updateData.messageMode === "v2" ? "v2" : "embed";
+    if (updateData.messageV2 !== undefined) updateData.messageV2 = normalizeMessage(updateData.messageV2);
 
     // Clean up categories to ensure they match the schema
     if (updateData.categories) {

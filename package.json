@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000",
     "switch:prod": "node switch-env.js prod",
     "switch:test": "node switch-env.js test",
     "build": "next build",
@@ -32,6 +32,7 @@
     "next": "^16.3.6",
     "radix-ui": "^1.4.3",
     "react": "19.2.4",
+    "react-aria-components": "^1.21.1",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
     "remark-breaks": "^4.0.0",

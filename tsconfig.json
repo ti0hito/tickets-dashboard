@@ -19,7 +19,10 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "discord-builder": ["./packages/discord-builder/src/index.ts"],
+      "discord-builder/core": ["./packages/discord-builder/src/core/index.ts"],
+      "discord-builder/styles.css": ["./packages/discord-builder/src/styles.css"]
     }
   },
   "include": [

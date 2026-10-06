@@ -1,0 +1,13 @@
+/* Tema do builder (discord-builder) alinhado ao dashboard de tickets (zinc + indigo). */
+.ticket-dcb,
+.dcb-popover {
+  --dcb-bg: #09090b;
+  --dcb-surface: #111114;
+  --dcb-surface-2: #18181b;
+  --dcb-border: #27272a;
+  --dcb-text: #fafafa;
+  --dcb-muted: #a1a1aa;
+  --dcb-accent: #6366f1;
+  --dcb-accent-fg: #ffffff;
+  --dcb-radius: 12px;
+}

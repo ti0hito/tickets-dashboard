@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import { TicketConfig } from "@/models/TicketConfig";
 import { getSession, checkGuildAccess } from "@/lib/auth";
+import { normalizeMessage, toDiscordPayload, validateMessage } from "discord-builder/core";
+import { validateTicketV2 } from "@/lib/ticketV2";
 
 const TOKEN = process.env.TOKEN;
 
@@ -37,6 +39,32 @@ export async function POST(request: Request) {
     const config = await TicketConfig.findOne({ guildId, panelId });
     if (!config) {
       return NextResponse.json({ error: "Config not found for this panel" }, { status: 404 });
+    }
+
+    // Formato Components V2: publica a mensagem montada no builder (sem embed).
+    if (config.messageMode === "v2") {
+      const message = normalizeMessage(config.messageV2);
+      const issues = validateMessage(message);
+      if (issues.length) {
+        return NextResponse.json(
+          { error: `Mensagem V2 inválida (${issues.map((i) => i.code).join(", ")}). Abra a aba Mensagem V2 e corrija os avisos.` },
+          { status: 400 }
+        );
+      }
+      const problems = validateTicketV2(message, config);
+      if (problems.length) return NextResponse.json({ error: problems.join(" | ") }, { status: 400 });
+
+      const v2Res = await fetch(`https://discord.com/api/v10/channels/${config.channelId}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bot ${TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify(toDiscordPayload(message)),
+      });
+      if (!v2Res.ok) {
+        const error = await v2Res.json().catch(() => ({}));
+        console.error("[DEPLOY V2 ERROR]", JSON.stringify(error).slice(0, 2000));
+        throw new Error((error.message || "Failed to send message to Discord") + (error.errors ? ` | Details: ${JSON.stringify(error.errors).slice(0, 800)}` : ""));
+      }
+      return NextResponse.json({ success: true });
     }
 
     function parseColor(hex: string): number {

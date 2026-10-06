@@ -1,0 +1,31 @@
+{
+  "name": "discord-builder",
+  "version": "0.1.0",
+  "description": "Builder visual de mensagens Components V2 do Discord para React, com prévia fiel, validação e núcleo sem dependências.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "keywords": [
+    "discord",
+    "components-v2",
+    "message-builder",
+    "react",
+    "embed"
+  ],
+  "peerDependencies": {
+    "lucide-react": ">=0.400.0",
+    "react": ">=18",
+    "react-aria-components": "^1.10.0"
+  }
+}
