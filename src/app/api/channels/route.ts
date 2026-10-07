@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     
     // Sort channels by raw position from Discord
     const filtered = channels
-      .filter((c: any) => c.type === 0 || c.type === 5) // Text or Announcement
+      .filter((c: any) => c.type === 0 || c.type === 5 || c.type === 4) // Text, Announcement ou Categoria
       .sort((a: any, b: any) => a.position - b.position)
       .map((c: any) => ({
         id: c.id,

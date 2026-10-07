@@ -21,6 +21,19 @@ function safeCustomId(parts: string[], max: number = 100) {
   return trunc(result, max);
 }
 
+function formatDiscordError(error: any): string {
+  if (error?.code === 50001) {
+    return "O bot não tem acesso a este canal (Missing Access - 50001). Verifique se o bot está no servidor e se possui permissão de 'Ver Canal' no canal configurado.";
+  }
+  if (error?.code === 50013) {
+    return "O bot não tem permissões suficientes para enviar a mensagem (Missing Permissions - 50013). Conceda 'Ver Canal' e 'Enviar Mensagens' para o bot.";
+  }
+  if (error?.code === 10003) {
+    return "O canal configurado não foi encontrado no servidor (Unknown Channel - 10003). Selecione novamente o canal na aba Configurações.";
+  }
+  return (error?.message || "Falha ao enviar mensagem para o Discord") + (error?.errors ? ` | Detalhes: ${JSON.stringify(error.errors).slice(0, 800)}` : "");
+}
+
 export async function POST(request: Request) {
   await dbConnect();
   const session = await getSession();
@@ -62,7 +75,7 @@ export async function POST(request: Request) {
       if (!v2Res.ok) {
         const error = await v2Res.json().catch(() => ({}));
         console.error("[DEPLOY V2 ERROR]", JSON.stringify(error).slice(0, 2000));
-        throw new Error((error.message || "Failed to send message to Discord") + (error.errors ? ` | Details: ${JSON.stringify(error.errors).slice(0, 800)}` : ""));
+        throw new Error(formatDiscordError(error));
       }
       return NextResponse.json({ success: true });
     }
@@ -248,10 +261,7 @@ export async function POST(request: Request) {
       console.error("[DEPLOY ERROR] Discord API Invalid Form Body:\n", details);
       console.error("[DEPLOY ERROR] Payload summary (first 1500 chars):", payloadStr.slice(0, 1500));
       console.error("[DEPLOY ERROR] Channel ID:", config.channelId, "Guild ID:", guildId, "Panel ID:", panelId);
-      throw new Error(
-        (error.message || "Failed to send message to Discord") +
-        (error.errors ? ` | Details: ${JSON.stringify(error.errors).slice(0, 800)}` : "")
-      );
+      throw new Error(formatDiscordError(error));
     }
 
     return NextResponse.json({ success: true });

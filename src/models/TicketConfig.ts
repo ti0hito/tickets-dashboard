@@ -1,5 +1,19 @@
 import mongoose, { Schema, model, models } from "mongoose";
 
+/** "thread" = tópico privado dentro do canal do painel; "channel" = canal de texto próprio. */
+export type TicketMode = "thread" | "channel";
+
+export interface ITicketWelcome {
+    title?: string;
+    message?: string;
+    color?: string;
+    image?: string;
+    mentionSupport?: boolean;
+    showClaim?: boolean;
+    showAddMember?: boolean;
+    showCall?: boolean;
+}
+
 export interface ITicketConfig {
     guildId: string;
     panelId: string;
@@ -23,12 +37,21 @@ export interface ITicketConfig {
     /** "embed" publica o embed clássico; "v2" publica a mensagem Components V2 de messageV2. */
     messageMode?: "embed" | "v2";
     messageV2?: { components: any[] };
+    ticketMode?: TicketMode;
+    /** Categoria do Discord onde os canais de texto são criados (modo "channel"). */
+    ticketParentId?: string;
+    ticketNameTemplate?: string;
+    ticketClaimNameTemplate?: string;
+    ticketWelcome?: ITicketWelcome;
     categories: {
         id: string;
         name: string;
         description: string;
         emoji: string;
         roleId?: string;
+        /** Vazio = herda do painel. */
+        ticketMode?: "" | TicketMode;
+        ticketParentId?: string;
         questions?: {
             label: string;
             placeholder: string;
@@ -73,6 +96,20 @@ const ticketConfigSchema = new Schema<ITicketConfig>({
     allowMemberAdd: { type: Boolean, default: true },
     messageMode: { type: String, enum: ["embed", "v2"], default: "embed" },
     messageV2: { type: Schema.Types.Mixed },
+    ticketMode: { type: String, enum: ["thread", "channel"], default: "thread" },
+    ticketParentId: { type: String },
+    ticketNameTemplate: { type: String },
+    ticketClaimNameTemplate: { type: String },
+    ticketWelcome: {
+        title: { type: String },
+        message: { type: String },
+        color: { type: String },
+        image: { type: String },
+        mentionSupport: { type: Boolean, default: true },
+        showClaim: { type: Boolean, default: true },
+        showAddMember: { type: Boolean, default: true },
+        showCall: { type: Boolean, default: true }
+    },
     categories: [
         {
             id: { type: String, required: true },
@@ -80,6 +117,8 @@ const ticketConfigSchema = new Schema<ITicketConfig>({
             description: { type: String, required: true },
             emoji: { type: String, required: true },
             roleId: { type: String },
+            ticketMode: { type: String, enum: ["", "thread", "channel"], default: "" },
+            ticketParentId: { type: String },
             questions: [
                 {
                     label: { type: String, required: true },
@@ -112,7 +151,7 @@ const ticketConfigSchema = new Schema<ITicketConfig>({
 ticketConfigSchema.index({ guildId: 1, panelId: 1 }, { unique: true });
 
 // Force update schema if field is missing in development/hot-reload
-if (models.TicketConfig && (!models.TicketConfig.schema.paths["categories.questions.minValues"] || !models.TicketConfig.schema.paths["messageMode"])) {
+if (models.TicketConfig && (!models.TicketConfig.schema.paths["categories.questions.minValues"] || !models.TicketConfig.schema.paths["messageMode"] || !models.TicketConfig.schema.paths["ticketMode"])) {
     delete (mongoose as any).models.TicketConfig;
 }
 

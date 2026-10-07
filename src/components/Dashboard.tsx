@@ -14,6 +14,7 @@ import TicketMessageBuilder from "@/components/builder/TicketMessageBuilder";
 import Tutorial from "@/components/Tutorial";
 import { TICKET_TUTORIAL_STEPS } from "@/components/tutorialSteps";
 import { embedToV2 } from "@/lib/ticketV2";
+import { TicketAppearanceTab, TicketWelcomePreview, CategoryTicketOverride } from "@/components/TicketAppearance";
 import { toast } from "sonner";
 import { ITicketConfig } from "@/models/TicketConfig";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -481,7 +482,8 @@ function CategoryCard({
   filteredServerEmojis,
   filteredCommonEmojis,
   dragHandleProps,
-  serverRoles = []
+  serverRoles = [],
+  serverCategories = []
 }: any) {
   return (
     <motion.div
@@ -635,6 +637,7 @@ function CategoryCard({
                   placeholder="Ex: Obtenha suporte com nossos atendentes"
                 />
               </div>
+              <CategoryTicketOverride cat={cat} index={index} config={config} setConfig={setConfig} serverCategories={serverCategories} />
             </div>
 
             <div className="flex md:flex-col justify-end gap-2 shrink-0">
@@ -724,6 +727,7 @@ const DEFAULT_CONFIG: Partial<ITicketConfig> = {
   allowedIds: [],
   adminIds: [],
   allowMemberAdd: true,
+  ticketMode: "thread",
   messageMode: "embed",
   messageV2: { components: [] }
 };
@@ -738,6 +742,9 @@ export default function Dashboard({ user }: { user: any }) {
   const [emojis, setEmojis] = useState<any[]>([]);
   const [serverChannels, setServerChannels] = useState<any[]>([]);
   const [serverRoles, setServerRoles] = useState<any[]>([]);
+  // A API devolve canais de texto e categorias do Discord (type 4) juntos
+  const textChannels = serverChannels.filter(c => c.type !== 4);
+  const serverCategories = serverChannels.filter(c => c.type === 4);
   const [emojiSearch, setEmojiSearch] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -1215,22 +1222,19 @@ export default function Dashboard({ user }: { user: any }) {
         </div>
       </nav>
 
-      <main className={cn(
-        "max-w-[1440px] mx-auto p-4 sm:p-6 md:p-8",
-        activeTab === "v2" ? "space-y-6" : "grid grid-cols-1 xl:grid-cols-[1fr_540px] 2xl:grid-cols-[1fr_560px] gap-8"
-      )}>
-        <div className={cn("space-y-6", activeTab === "v2" && "w-full")}>
+      <main className="max-w-[1520px] mx-auto p-4 sm:p-6 w-full space-y-6">
+        <div className="space-y-6 min-w-0 w-full">
           <div className="flex flex-col gap-4">
             <div data-tour="format-toggle" className="flex flex-wrap items-center justify-between gap-2.5 bg-zinc-900/40 border border-zinc-800/60 px-4 py-2.5 rounded-xl">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                <span className="text-xs font-semibold text-zinc-200">Formato de Envio no Discord:</span>
-                <span className="text-xs font-medium text-indigo-400">
+                <span className="text-xs font-semibold text-zinc-200 whitespace-nowrap">Formato de Envio:</span>
+                <span className="text-xs font-medium text-indigo-400 whitespace-nowrap">
                   {config.messageMode === 'v2' ? 'Mensagem V2' : 'Embed Clássico'}
                 </span>
-                <span className="text-[11px] text-zinc-500 hidden md:inline">• Define qual mensagem é enviada ao canal ao clicar em Enviar</span>
+                <span className="text-[11px] text-zinc-500 hidden 2xl:inline truncate">• Define qual mensagem é enviada ao canal</span>
               </div>
-              <div className="flex items-center gap-1.5 bg-zinc-950/80 p-1 rounded-lg border border-zinc-800/60">
+              <div className="flex items-center gap-1.5 bg-zinc-950/80 p-1 rounded-lg border border-zinc-800/60 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -1264,61 +1268,64 @@ export default function Dashboard({ user }: { user: any }) {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-zinc-900/50 border border-zinc-800 p-1 rounded-xl h-11">
-                <TabsList className="bg-transparent border-none">
-                  <TabsTrigger value="embed" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3.5 font-heading text-xs sm:text-sm">
-                    <Palette className="w-4 h-4 mr-1.5" /> Embed
+            <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-zinc-900/50 border border-zinc-800 p-1 rounded-xl shrink-0 w-fit">
+                <TabsList className="bg-transparent border-none gap-0.5 h-9 p-0">
+                  <TabsTrigger value="embed" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                    <Palette className="w-3.5 h-3.5 mr-1.5" /> Embed
                     {config.messageMode !== 'v2' && (
                       <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
                         Ativo
                       </span>
                     )}
                   </TabsTrigger>
-                  <TabsTrigger value="v2" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3.5 font-heading text-xs sm:text-sm">
-                    <Blocks className="w-4 h-4 mr-1.5" /> Mensagem V2
+                  <TabsTrigger value="v2" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                    <Blocks className="w-3.5 h-3.5 mr-1.5" /> Mensagem V2
                     {config.messageMode === 'v2' && (
                       <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
                         Ativo
                       </span>
                     )}
                   </TabsTrigger>
-                  <TabsTrigger value="categories" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3.5 font-heading text-xs sm:text-sm">
-                    <Layout className="w-4 h-4 mr-1.5" /> Categorias
+                  <TabsTrigger value="categories" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                    <Layout className="w-3.5 h-3.5 mr-1.5" /> Categorias
                   </TabsTrigger>
-                  <TabsTrigger value="custom-actions" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3.5 font-heading text-xs sm:text-sm">
-                    <Bot className="w-4 h-4 mr-1.5" /> Botões Custom
+                  <TabsTrigger value="ticket" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                    <Ticket className="w-3.5 h-3.5 mr-1.5" /> Ticket
                   </TabsTrigger>
-                  <TabsTrigger value="settings" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3.5 font-heading text-xs sm:text-sm">
-                    <Settings className="w-4 h-4 mr-1.5" /> Configurações
+                  <TabsTrigger value="custom-actions" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                    <Bot className="w-3.5 h-3.5 mr-1.5" /> Botões Custom
+                  </TabsTrigger>
+                  <TabsTrigger value="settings" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                    <Settings className="w-3.5 h-3.5 mr-1.5" /> Configurações
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                 {selectedPanelId !== "new" && (
-                  <div className="flex items-center gap-1.5 mr-1 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={handleResetPanel}
-                      className="text-zinc-500 hover:text-amber-400 hover:bg-amber-400/10 h-8 px-2.5 text-xs whitespace-nowrap"
+                      className="text-zinc-500 hover:text-amber-400 hover:bg-amber-400/10 h-8 px-2 text-xs whitespace-nowrap"
                       title="Redefinir este painel para o padrão"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Redefinir
+                      <RotateCcw className="w-3.5 h-3.5 mr-1" /> Redefinir
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={handleDeletePanel}
-                      className="text-zinc-500 hover:text-red-400 hover:bg-red-400/10 h-8 px-2.5 text-xs whitespace-nowrap"
+                      className="text-zinc-500 hover:text-red-400 hover:bg-red-400/10 h-8 px-2 text-xs whitespace-nowrap"
                       title="Deletar este painel"
                     >
-                      <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Deletar
+                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Deletar
                     </Button>
                   </div>
                 )}
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <Button variant="outline" size="sm" onClick={exportJson} className="bg-zinc-900/50 border-zinc-800 h-8 px-2.5 text-xs whitespace-nowrap">
                     <Download className="w-3.5 h-3.5 mr-1.5" /> Exportar
                   </Button>
@@ -1335,8 +1342,8 @@ export default function Dashboard({ user }: { user: any }) {
 
           <AnimatePresence mode="wait">
             {activeTab === "embed" && (
-              <motion.div key="embed" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-6">
-                <Card data-tour="embed-card" className="bg-zinc-900/40 border-zinc-800/50 backdrop-blur-sm shadow-xl">
+              <motion.div key="embed" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_540px] 2xl:grid-cols-[minmax(0,1fr)_580px] gap-6 xl:gap-8 items-start">
+                <Card data-tour="embed-card" className="bg-zinc-900/40 border-zinc-800/50 backdrop-blur-sm shadow-xl min-w-0 max-w-[820px]">
                   <CardHeader>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                       <div>
@@ -1412,6 +1419,111 @@ export default function Dashboard({ user }: { user: any }) {
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* Bloco Unificado: Prévia do Embed */}
+                <div data-tour="preview" className="min-w-0 space-y-4 xl:sticky xl:top-20">
+                  <div className="flex items-center gap-2 mb-2 ml-1">
+                    <Eye className="w-4 h-4 text-zinc-500" />
+                    <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest">
+                      Prévia do Embed
+                    </span>
+                  </div>
+
+                  <div className="bg-[#2b2d31] rounded-xl overflow-hidden shadow-2xl border border-black/30 font-sans">
+                    <div className="p-5 flex gap-3.5">
+                      <img
+                        src="https://i.imgur.com/8yhxfpq.png"
+                        alt="Shiro Tickets"
+                        className="w-10 h-10 rounded-full shrink-0 shadow object-cover border border-zinc-800/80"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <span className="font-bold text-white text-[15px]">Shiro Tickets</span>
+                          <span className="bg-[#5865f2] text-[10px] text-white px-1.5 py-0.5 rounded-sm font-bold tracking-wide">BOT</span>
+                          <span className="text-xs text-zinc-400">Hoje às 12:00</span>
+                        </div>
+
+                        <div className="border-l-4 rounded-sm bg-[#1e1f22] p-4 sm:p-5 space-y-3.5 break-words shadow-inner" style={{ borderColor: config.embedColor }}>
+                          {config.embedAuthorName && (
+                            <div className="flex items-center gap-2.5">
+                              {config.embedAuthorIcon && <img src={config.embedAuthorIcon} className="w-5 h-5 rounded-full object-cover" />}
+                              <span className="text-xs font-semibold text-white truncate">{config.embedAuthorName}</span>
+                            </div>
+                          )}
+
+                          <div className="space-y-1.5">
+                            <h4 className="text-base font-bold text-white break-words leading-snug">{config.embedTitle}</h4>
+                            <div className="text-sm text-zinc-200 discord-markdown break-words leading-relaxed">
+                              <ReactMarkdown
+                                remarkPlugins={[remarkGfm, remarkBreaks]}
+                                components={{
+                                  p: ({ children }) => {
+                                    const isSubtext = React.Children.toArray(children).some(child =>
+                                      typeof child === "string" && child.startsWith("-#")
+                                    );
+
+                                    if (isSubtext) {
+                                      return (
+                                        <span className="subtext text-xs text-zinc-400">
+                                          {React.Children.map(children, child =>
+                                            typeof child === "string" ? child.replace("-#", "") : child
+                                          )}
+                                        </span>
+                                      );
+                                    }
+                                    return <p className="mb-1">{children}</p>;
+                                  }
+                                }}
+                              >
+                                {config.embedDescription || ""}
+                              </ReactMarkdown>
+                            </div>
+                          </div>
+                          {config.embedImage && <img src={config.embedImage} className="rounded-lg mt-2.5 w-full max-h-[340px] object-cover" />}
+                          {(config.embedFooterText || config.embedFooterIcon || config.embedTimestamp) && (
+                            <div className="flex items-center gap-2 pt-1 border-t border-zinc-800/40">
+                              {config.embedFooterIcon && <img src={config.embedFooterIcon} className="w-4 h-4 rounded-full object-cover" />}
+                              <span className="text-xs text-zinc-400">
+                                {config.embedFooterText} {config.embedTimestamp && (config.embedFooterText ? "‬ " : "") + "Hoje às 12:00"}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col gap-2 mt-2">
+                          {config.componentType === "select" ? (
+                            <div className="bg-[#1e1f22] border border-zinc-700/60 rounded-md p-3 flex items-center justify-between text-zinc-300 text-sm">
+                              <span>Selecione uma categoria...</span>
+                              <ChevronRight className="w-4 h-4 rotate-90 text-zinc-400" />
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap gap-2.5">
+                              {config.categories?.map(cat => (
+                                <div key={cat.id} className="bg-[#4e5058] hover:bg-[#6d6f78] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 cursor-pointer transition-colors shadow-sm">
+                                  {cat.emoji?.includes("<") ? <img src={'https://cdn.discordapp.com/emojis/' + cat.emoji.match(/\d+/)?.[0] + '.png'} className="w-4 h-4 object-contain" /> : <span className="text-base">{cat.emoji}</span>}
+                                  <span>{cat.name}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Card className="bg-zinc-900/40 border-zinc-800/50 backdrop-blur-sm">
+                    <CardHeader className="py-3 px-4">
+                      <CardTitle className="text-xs font-bold text-zinc-300 flex items-center gap-2">
+                        <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" /> Dicas de Segurança
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-[11px] text-zinc-500 space-y-1.5 px-4 pb-3 pt-0">
+                      <p>• Suas credenciais são processadas de forma segura e nunca expostas no frontend.</p>
+                      <p>• Certifique-se de que o bot tem permissões de "Enviar Mensagens" e "Ver Canais" no canal escolhido.</p>
+                      <p>• O ID do Painel é usado internamente para diferenciar as configurações.</p>
+                    </CardContent>
+                  </Card>
+                </div>
               </motion.div>
             )}
 
@@ -1489,6 +1601,7 @@ export default function Dashboard({ user }: { user: any }) {
                             filteredServerEmojis={emojis.filter(e => e.name.toLowerCase().includes(emojiSearch.toLowerCase()))}
                             filteredCommonEmojis={COMMON_EMOJIS.filter(e => e.includes(emojiSearch))}
                             serverRoles={serverRoles}
+                            serverCategories={serverCategories}
                           />
                         </SortableItem>
                       ))}
@@ -1663,6 +1776,17 @@ export default function Dashboard({ user }: { user: any }) {
               </motion.div>
             )}
 
+            {activeTab === "ticket" && (
+              <motion.div key="ticket" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_540px] 2xl:grid-cols-[minmax(0,1fr)_580px] gap-6 xl:gap-8 items-start">
+                <div className="min-w-0 max-w-[820px]">
+                  <TicketAppearanceTab config={config} setConfig={setConfig} serverCategories={serverCategories} />
+                </div>
+                <div className="xl:sticky xl:top-20 min-w-0">
+                  <TicketWelcomePreview config={config} user={user} serverRoles={serverRoles} />
+                </div>
+              </motion.div>
+            )}
+
             {activeTab === "settings" && (
               <motion.div key="settings" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-6">
                 <Card className="bg-zinc-900/40 border-zinc-800/50 backdrop-blur-sm shadow-xl">
@@ -1700,7 +1824,7 @@ export default function Dashboard({ user }: { user: any }) {
                         <HybridSelect
                           value={config.channelId || ""}
                           onChange={(v: string) => setConfig({ ...config, channelId: v })}
-                          options={serverChannels}
+                          options={textChannels}
                           placeholder="Selecione o canal do embed..."
                           type="channel"
                           icon={Hash}
@@ -1711,7 +1835,7 @@ export default function Dashboard({ user }: { user: any }) {
                         <HybridSelect
                           value={config.transcriptChannelId || ""}
                           onChange={(v: string) => setConfig({ ...config, transcriptChannelId: v })}
-                          options={serverChannels}
+                          options={textChannels}
                           placeholder="Selecione o canal de logs..."
                           type="channel"
                           icon={Hash}
@@ -1805,115 +1929,6 @@ export default function Dashboard({ user }: { user: any }) {
             )}
           </AnimatePresence>
         </div>
-
-        {/* Sidebar Preview - apenas visível quando NÃO estiver na aba V2 (já que a aba V2 possui sua própria prévia interativa completa) */}
-        {activeTab !== "v2" && (
-          <div data-tour="preview" className="hidden xl:block">
-            <div className="sticky top-24 space-y-4">
-              <div className="flex items-center gap-2 mb-2 ml-1">
-                <Eye className="w-4 h-4 text-zinc-500" />
-                <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest">
-                  Prévia do Embed
-                </span>
-              </div>
-
-              <div className="bg-[#2b2d31] rounded-xl overflow-hidden shadow-2xl border border-black/30 font-sans">
-                <div className="p-5 flex gap-3.5">
-                  <img
-                    src="https://i.imgur.com/8yhxfpq.png"
-                    alt="Shiro Tickets"
-                    className="w-10 h-10 rounded-full shrink-0 shadow object-cover border border-zinc-800/80"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="font-bold text-white text-[15px]">Shiro Tickets</span>
-                      <span className="bg-[#5865f2] text-[10px] text-white px-1.5 py-0.5 rounded-sm font-bold tracking-wide">BOT</span>
-                      <span className="text-xs text-zinc-400">Hoje às 12:00</span>
-                    </div>
-
-                    <div className="border-l-4 rounded-sm bg-[#1e1f22] p-4 sm:p-5 space-y-3.5 break-words shadow-inner" style={{ borderColor: config.embedColor }}>
-                      {config.embedAuthorName && (
-                        <div className="flex items-center gap-2.5">
-                          {config.embedAuthorIcon && <img src={config.embedAuthorIcon} className="w-5 h-5 rounded-full object-cover" />}
-                          <span className="text-xs font-semibold text-white truncate">{config.embedAuthorName}</span>
-                        </div>
-                      )}
-
-                      <div className="space-y-1.5">
-                        <h4 className="text-base font-bold text-white break-words leading-snug">{config.embedTitle}</h4>
-                        <div className="text-sm text-zinc-200 discord-markdown break-words leading-relaxed">
-                          <ReactMarkdown
-                            remarkPlugins={[remarkGfm, remarkBreaks]}
-                            components={{
-                              p: ({ children }) => {
-                                const isSubtext = React.Children.toArray(children).some(child =>
-                                  typeof child === "string" && child.startsWith("-#")
-                                );
-
-                                if (isSubtext) {
-                                  return (
-                                    <span className="subtext text-xs text-zinc-400">
-                                      {React.Children.map(children, child =>
-                                        typeof child === "string" ? child.replace("-#", "") : child
-                                      )}
-                                    </span>
-                                  );
-                                }
-                                return <p className="mb-1">{children}</p>;
-                              }
-                            }}
-                          >
-                            {config.embedDescription || ""}
-                          </ReactMarkdown>
-                        </div>
-                      </div>
-                      {config.embedImage && <img src={config.embedImage} className="rounded-lg mt-2.5 w-full max-h-[340px] object-cover" />}
-                      {(config.embedFooterText || config.embedFooterIcon || config.embedTimestamp) && (
-                        <div className="flex items-center gap-2 pt-1 border-t border-zinc-800/40">
-                          {config.embedFooterIcon && <img src={config.embedFooterIcon} className="w-4 h-4 rounded-full object-cover" />}
-                          <span className="text-xs text-zinc-400">
-                            {config.embedFooterText} {config.embedTimestamp && (config.embedFooterText ? "‬ " : "") + "Hoje às 12:00"}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col gap-2 mt-2">
-                      {config.componentType === "select" ? (
-                        <div className="bg-[#1e1f22] border border-zinc-700/60 rounded-md p-3 flex items-center justify-between text-zinc-300 text-sm">
-                          <span>Selecione uma categoria...</span>
-                          <ChevronRight className="w-4 h-4 rotate-90 text-zinc-400" />
-                        </div>
-                      ) : (
-                        <div className="flex flex-wrap gap-2.5">
-                          {config.categories?.map(cat => (
-                            <div key={cat.id} className="bg-[#4e5058] hover:bg-[#6d6f78] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 cursor-pointer transition-colors shadow-sm">
-                              {cat.emoji?.includes("<") ? <img src={'https://cdn.discordapp.com/emojis/' + cat.emoji.match(/\d+/)?.[0] + '.png'} className="w-4 h-4 object-contain" /> : <span className="text-base">{cat.emoji}</span>}
-                              <span>{cat.name}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <Card className="bg-zinc-900/40 border-zinc-800/50 backdrop-blur-sm">
-                <CardHeader className="py-3 px-4">
-                  <CardTitle className="text-xs font-bold text-zinc-300 flex items-center gap-2">
-                    <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" /> Dicas de Segurança
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="text-[11px] text-zinc-500 space-y-1.5 px-4 pb-3 pt-0">
-                  <p>• Suas credenciais são processadas de forma segura e nunca expostas no frontend.</p>
-                  <p>• Certifique-se de que o bot tem permissões de "Enviar Mensagens" e "Ver Canais" no canal escolhido.</p>
-                  <p>• O ID do Painel é usado internamente para diferenciar as configurações.</p>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        )}
       </main>
       <Tutorial
         open={tutorialOpen}

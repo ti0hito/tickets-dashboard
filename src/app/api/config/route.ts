@@ -72,6 +72,28 @@ export async function POST(request: Request) {
     if (updateData.messageMode !== undefined) updateData.messageMode = updateData.messageMode === "v2" ? "v2" : "embed";
     if (updateData.messageV2 !== undefined) updateData.messageV2 = normalizeMessage(updateData.messageV2);
 
+    // Modo de criação, nomeação e aparência do ticket
+    const cleanMode = (m: any, allowInherit = false) =>
+      m === "channel" || m === "thread" ? m : (allowInherit ? "" : "thread");
+    const cleanId = (v: any) => String(v || "").replace(/\D/g, "").slice(0, 20);
+    if (updateData.ticketMode !== undefined) updateData.ticketMode = cleanMode(updateData.ticketMode);
+    if (updateData.ticketParentId !== undefined) updateData.ticketParentId = cleanId(updateData.ticketParentId);
+    if (updateData.ticketNameTemplate !== undefined) updateData.ticketNameTemplate = trunc(updateData.ticketNameTemplate, 100);
+    if (updateData.ticketClaimNameTemplate !== undefined) updateData.ticketClaimNameTemplate = trunc(updateData.ticketClaimNameTemplate, 100);
+    if (updateData.ticketWelcome !== undefined) {
+      const w = updateData.ticketWelcome || {};
+      updateData.ticketWelcome = {
+        title: trunc(w.title, 200),
+        message: trunc(w.message, 2000),
+        color: trunc(w.color, 20),
+        image: trunc(w.image, 2048),
+        mentionSupport: w.mentionSupport !== false,
+        showClaim: w.showClaim !== false,
+        showAddMember: w.showAddMember !== false,
+        showCall: w.showCall !== false,
+      };
+    }
+
     // Clean up categories to ensure they match the schema
     if (updateData.categories) {
       const compType = updateData.componentType;
@@ -83,6 +105,8 @@ export async function POST(request: Request) {
         description: trunc(cat.description, 50),
         emoji: trunc(cat.emoji, 100),
         roleId: String(cat.roleId || ""),
+        ticketMode: cleanMode(cat.ticketMode, true),
+        ticketParentId: cleanId(cat.ticketParentId),
         questions: (cat.questions || []).map((q: any) => ({
           label: trunc(q.label, 45),
           placeholder: trunc(q.placeholder, 100),
