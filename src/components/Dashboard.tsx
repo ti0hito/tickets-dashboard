@@ -1159,43 +1159,46 @@ export default function Dashboard({ user }: { user: any }) {
       `}} />
       {/* Top Navigation */}
       <nav className="sticky top-0 z-50 border-b border-zinc-800/50 bg-zinc-950/70 backdrop-blur-md">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center">
-          <div className="flex items-center gap-4 shrink-0">
+        <div className="max-w-[1440px] mx-auto px-2 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setIsGuildSelected(false)}
-              className="text-zinc-500 hover:text-white transition-colors gap-2"
+              className="text-zinc-500 hover:text-white transition-colors gap-1.5 px-2 sm:px-3 h-9"
+              title="Servidores"
             >
               <ChevronLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Servidores</span>
             </Button>
 
-            <div className="h-6 w-px bg-zinc-800" />
+            <div className="h-6 w-px bg-zinc-800 hidden sm:block" />
 
-            <div className="flex items-center gap-3">
-              <img src="https://i.imgur.com/8yhxfpq.png" className="w-8 h-8" />
-              <span className="font-bold text-lg tracking-tight hidden sm:inline">Shiro <span className="text-indigo-500">Tickets</span></span>
+            <div className="flex items-center gap-2.5">
+              <img src="https://i.imgur.com/8yhxfpq.png" className="w-7 h-7 sm:w-8 h-8 rounded-full" />
+              <span className="font-bold text-lg tracking-tight hidden md:inline">Shiro <span className="text-indigo-500">Tickets</span></span>
             </div>
           </div>
 
-          <div className="flex-1 flex justify-center px-6">
-            <div data-tour="panel-select" className="flex justify-center"><Select value={selectedPanelId} onValueChange={handlePanelChange}>
-              <SelectTrigger className="w-[200px] bg-zinc-900/50 border-zinc-800 h-9">
-                <span className="truncate">
-                  {panels.find(p => p.panelId === selectedPanelId)?.panelName || (selectedPanelId === "new" ? "Novo Painel" : "Principal")}
-                </span>
-              </SelectTrigger>
-              <SelectContent position="popper" sideOffset={4} className="bg-zinc-900 border-zinc-800 text-zinc-100 w-[200px]">
-                {panels.map(panel => (
-                  <SelectItem key={panel.panelId} value={panel.panelId}>{panel.panelName}</SelectItem>
-                ))}
-                <SelectItem value="new" className="text-indigo-400 font-medium">+ Novo Painel</SelectItem>
-              </SelectContent>
-            </Select></div>
+          <div className="flex-1 flex justify-center px-1 sm:px-6 min-w-0">
+            <div data-tour="panel-select" className="w-full max-w-[125px] sm:max-w-[200px]">
+              <Select value={selectedPanelId} onValueChange={handlePanelChange}>
+                <SelectTrigger className="w-full bg-zinc-900/50 border-zinc-800 h-9 text-xs sm:text-sm px-2 sm:px-3">
+                  <span className="truncate">
+                    {panels.find(p => p.panelId === selectedPanelId)?.panelName || (selectedPanelId === "new" ? "Novo Painel" : "Principal")}
+                  </span>
+                </SelectTrigger>
+                <SelectContent position="popper" sideOffset={4} className="bg-zinc-900 border-zinc-800 text-zinc-100 w-[200px]">
+                  {panels.map(panel => (
+                    <SelectItem key={panel.panelId} value={panel.panelId}>{panel.panelName}</SelectItem>
+                  ))}
+                  <SelectItem value="new" className="text-indigo-400 font-medium">+ Novo Painel</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <Button variant="ghost" size="sm" onClick={() => setTutorialOpen(true)} className="text-zinc-400 hover:text-white hover:bg-zinc-800/60 h-9 px-3 gap-2 border border-zinc-800/80 hidden sm:flex" title="Tutorial passo a passo">
               <GraduationCap className="w-4 h-4 text-indigo-400" />
               <span>Tutorial</span>
@@ -1207,16 +1210,37 @@ export default function Dashboard({ user }: { user: any }) {
                 <span className="text-[10px] text-zinc-500 uppercase tracking-widest mt-1">Authorized</span>
               </div>
             </div>
-            <Button data-tour="btn-deploy" onClick={handleDeploy} disabled={isSending || isSaving} variant="outline" className="border-indigo-500/30 hover:bg-indigo-500/10 text-indigo-400 h-9 px-4 transition-all hidden sm:flex">
-              {isSending ? <div className="w-4 h-4 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-              Enviar
+            <Button
+              data-tour="btn-deploy"
+              onClick={handleDeploy}
+              disabled={isSending || isSaving}
+              variant="outline"
+              className="border-indigo-500/30 hover:bg-indigo-500/10 text-indigo-400 h-9 px-2.5 sm:px-4 text-xs sm:text-sm transition-all flex items-center shrink-0"
+              title="Enviar painel para o Discord"
+            >
+              {isSending ? (
+                <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mr-1 sm:mr-2 shrink-0" />
+              ) : (
+                <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-2 shrink-0" />
+              )}
+              <span>Enviar</span>
             </Button>
-            <Button data-tour="btn-save" onClick={handleSave} disabled={isSaving || isSending} className="bg-indigo-600 hover:bg-indigo-500 text-white h-9 px-4 transition-all shadow-lg shadow-indigo-500/20">
-              {isSaving ? <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-              Salvar
+            <Button
+              data-tour="btn-save"
+              onClick={handleSave}
+              disabled={isSaving || isSending}
+              className="bg-indigo-600 hover:bg-indigo-500 text-white h-9 px-2.5 sm:px-4 text-xs sm:text-sm transition-all shadow-lg shadow-indigo-500/20 flex items-center shrink-0"
+              title="Salvar configurações"
+            >
+              {isSaving ? (
+                <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white/20 border-t-white rounded-full animate-spin mr-1 sm:mr-2 shrink-0" />
+              ) : (
+                <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-2 shrink-0" />
+              )}
+              <span>Salvar</span>
             </Button>
-            <a href="/api/auth/logout" className="p-2 text-zinc-400 hover:text-red-400 hover:bg-red-400/10 transition-colors rounded-lg">
-              <LogOut className="w-5 h-5" />
+            <a href="/api/auth/logout" title="Sair" className="p-1.5 sm:p-2 text-zinc-400 hover:text-red-400 hover:bg-red-400/10 transition-colors rounded-lg shrink-0">
+              <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
             </a>
           </div>
         </div>
@@ -1268,76 +1292,206 @@ export default function Dashboard({ user }: { user: any }) {
               </div>
             </div>
 
-            <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-zinc-900/50 border border-zinc-800 p-1 rounded-xl shrink-0 w-fit">
-                <TabsList className="bg-transparent border-none gap-0.5 h-9 p-0">
-                  <TabsTrigger value="embed" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                    <Palette className="w-3.5 h-3.5 mr-1.5" /> Embed
-                    {config.messageMode !== 'v2' && (
-                      <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
-                        Ativo
-                      </span>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger value="v2" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                    <Blocks className="w-3.5 h-3.5 mr-1.5" /> Mensagem V2
-                    {config.messageMode === 'v2' && (
-                      <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
-                        Ativo
-                      </span>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger value="categories" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                    <Layout className="w-3.5 h-3.5 mr-1.5" /> Categorias
-                  </TabsTrigger>
-                  <TabsTrigger value="ticket" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                    <Ticket className="w-3.5 h-3.5 mr-1.5" /> Ticket
-                  </TabsTrigger>
-                  <TabsTrigger value="custom-actions" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                    <Bot className="w-3.5 h-3.5 mr-1.5" /> Botões Custom
-                  </TabsTrigger>
-                  <TabsTrigger value="settings" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                    <Settings className="w-3.5 h-3.5 mr-1.5" /> Configurações
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+            {/* Tabs & Panel Actions */}
+            {(() => {
+              const TABS_CONFIG = [
+                { id: "embed", label: "Embed", icon: Palette, badge: config.messageMode !== 'v2' ? "Ativo" : null },
+                { id: "v2", label: "Mensagem V2", icon: Blocks, badge: config.messageMode === 'v2' ? "Ativo" : null },
+                { id: "categories", label: "Categorias", icon: Layout },
+                { id: "ticket", label: "Ticket", icon: Ticket },
+                { id: "custom-actions", label: "Botões Custom", icon: Bot },
+                { id: "settings", label: "Configurações", icon: Settings },
+              ];
+              const currentTabIndex = TABS_CONFIG.findIndex(t => t.id === activeTab);
+              const handlePrevTab = () => {
+                if (currentTabIndex > 0) setActiveTab(TABS_CONFIG[currentTabIndex - 1].id);
+              };
+              const handleNextTab = () => {
+                if (currentTabIndex < TABS_CONFIG.length - 1) setActiveTab(TABS_CONFIG[currentTabIndex + 1].id);
+              };
 
-              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                {selectedPanelId !== "new" && (
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleResetPanel}
-                      className="text-zinc-500 hover:text-amber-400 hover:bg-amber-400/10 h-8 px-2 text-xs whitespace-nowrap"
-                      title="Redefinir este painel para o padrão"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5 mr-1" /> Redefinir
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleDeletePanel}
-                      className="text-zinc-500 hover:text-red-400 hover:bg-red-400/10 h-8 px-2 text-xs whitespace-nowrap"
-                      title="Deletar este painel"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Deletar
-                    </Button>
+              return (
+                <div className="flex flex-col gap-3 w-full">
+                  {/* Mobile Navigation (< md) */}
+                  <div className="flex md:hidden flex-col gap-2.5 w-full">
+                    <div className="flex items-center gap-1.5 w-full bg-zinc-900/60 border border-zinc-800/80 p-1 rounded-xl">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handlePrevTab}
+                        disabled={currentTabIndex <= 0}
+                        className="h-9 w-9 p-0 text-zinc-400 hover:text-white shrink-0 disabled:opacity-20 transition-opacity"
+                        title="Aba anterior"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </Button>
+
+                      <Select value={activeTab} onValueChange={setActiveTab}>
+                        <SelectTrigger className="flex-1 bg-zinc-950/80 border-zinc-800 h-9 text-xs font-heading">
+                          <div className="flex items-center gap-2 truncate">
+                            {(() => {
+                              const current = TABS_CONFIG[currentTabIndex] || TABS_CONFIG[0];
+                              const CurrentIcon = current.icon;
+                              return (
+                                <>
+                                  <CurrentIcon className="w-4 h-4 text-indigo-400 shrink-0" />
+                                  <span className="font-semibold text-zinc-200 truncate">{current.label}</span>
+                                  {current.badge && (
+                                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase shrink-0">
+                                      {current.badge}
+                                    </span>
+                                  )}
+                                  <span className="text-[10px] text-zinc-500 ml-auto shrink-0 mr-1 font-mono">
+                                    {currentTabIndex + 1}/{TABS_CONFIG.length}
+                                  </span>
+                                </>
+                              );
+                            })()}
+                          </div>
+                        </SelectTrigger>
+                        <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-100">
+                          {TABS_CONFIG.map((tab) => (
+                            <SelectItem key={tab.id} value={tab.id}>
+                              <div className="flex items-center gap-2 py-0.5">
+                                <tab.icon className="w-4 h-4 text-indigo-400 shrink-0" />
+                                <span className="font-medium">{tab.label}</span>
+                                {tab.badge && (
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase ml-1">
+                                    {tab.badge}
+                                  </span>
+                                )}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleNextTab}
+                        disabled={currentTabIndex >= TABS_CONFIG.length - 1}
+                        className="h-9 w-9 p-0 text-zinc-400 hover:text-white shrink-0 disabled:opacity-20 transition-opacity"
+                        title="Próxima aba"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </Button>
+                    </div>
+
+                    {/* Mobile Secondary Actions (Redefinir, Deletar, Exportar, Importar) */}
+                    <div className="flex items-center justify-between gap-1.5 w-full flex-wrap">
+                      {selectedPanelId !== "new" && (
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleResetPanel}
+                            className="text-zinc-500 hover:text-amber-400 hover:bg-amber-400/10 h-8 px-2 text-xs"
+                            title="Redefinir este painel para o padrão"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 mr-1" /> Redefinir
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleDeletePanel}
+                            className="text-zinc-500 hover:text-red-400 hover:bg-red-400/10 h-8 px-2 text-xs"
+                            title="Deletar este painel"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 mr-1" /> Deletar
+                          </Button>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1.5 ml-auto">
+                        <Button variant="outline" size="sm" onClick={exportJson} className="bg-zinc-900/50 border-zinc-800 h-8 px-2.5 text-xs">
+                          <Download className="w-3.5 h-3.5 mr-1.5" /> Exportar
+                        </Button>
+                        <div className="relative shrink-0">
+                          <input type="file" accept=".json" onChange={importJson} className="absolute inset-0 opacity-0 cursor-pointer" />
+                          <Button variant="outline" size="sm" className="bg-zinc-900/50 border-zinc-800 h-8 px-2.5 text-xs">
+                            <Upload className="w-3.5 h-3.5 mr-1.5" /> Importar
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                )}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Button variant="outline" size="sm" onClick={exportJson} className="bg-zinc-900/50 border-zinc-800 h-8 px-2.5 text-xs whitespace-nowrap">
-                    <Download className="w-3.5 h-3.5 mr-1.5" /> Exportar
-                  </Button>
-                  <div className="relative shrink-0">
-                    <input type="file" accept=".json" onChange={importJson} className="absolute inset-0 opacity-0 cursor-pointer" />
-                    <Button variant="outline" size="sm" className="bg-zinc-900/50 border-zinc-800 h-8 px-2.5 text-xs whitespace-nowrap">
-                      <Upload className="w-3.5 h-3.5 mr-1.5" /> Importar
-                    </Button>
+
+                  {/* Desktop Navigation (>= md) */}
+                  <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 w-full">
+                    <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-zinc-900/50 border border-zinc-800 p-1 rounded-xl shrink-0 w-fit max-w-full">
+                      <div className="overflow-x-auto no-scrollbar max-w-full">
+                        <TabsList className="bg-transparent border-none gap-0.5 h-9 p-0 flex">
+                          <TabsTrigger value="embed" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                            <Palette className="w-3.5 h-3.5 mr-1.5" /> Embed
+                            {config.messageMode !== 'v2' && (
+                              <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
+                                Ativo
+                              </span>
+                            )}
+                          </TabsTrigger>
+                          <TabsTrigger value="v2" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                            <Blocks className="w-3.5 h-3.5 mr-1.5" /> Mensagem V2
+                            {config.messageMode === 'v2' && (
+                              <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
+                                Ativo
+                              </span>
+                            )}
+                          </TabsTrigger>
+                          <TabsTrigger value="categories" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                            <Layout className="w-3.5 h-3.5 mr-1.5" /> Categorias
+                          </TabsTrigger>
+                          <TabsTrigger value="ticket" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                            <Ticket className="w-3.5 h-3.5 mr-1.5" /> Ticket
+                          </TabsTrigger>
+                          <TabsTrigger value="custom-actions" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                            <Bot className="w-3.5 h-3.5 mr-1.5" /> Botões Custom
+                          </TabsTrigger>
+                          <TabsTrigger value="settings" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
+                            <Settings className="w-3.5 h-3.5 mr-1.5" /> Configurações
+                          </TabsTrigger>
+                        </TabsList>
+                      </div>
+                    </Tabs>
+
+                    <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                      {selectedPanelId !== "new" && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleResetPanel}
+                            className="text-zinc-500 hover:text-amber-400 hover:bg-amber-400/10 h-8 px-2 text-xs whitespace-nowrap"
+                            title="Redefinir este painel para o padrão"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 mr-1" /> Redefinir
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleDeletePanel}
+                            className="text-zinc-500 hover:text-red-400 hover:bg-red-400/10 h-8 px-2 text-xs whitespace-nowrap"
+                            title="Deletar este painel"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 mr-1" /> Deletar
+                          </Button>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button variant="outline" size="sm" onClick={exportJson} className="bg-zinc-900/50 border-zinc-800 h-8 px-2.5 text-xs whitespace-nowrap">
+                          <Download className="w-3.5 h-3.5 mr-1.5" /> Exportar
+                        </Button>
+                        <div className="relative shrink-0">
+                          <input type="file" accept=".json" onChange={importJson} className="absolute inset-0 opacity-0 cursor-pointer" />
+                          <Button variant="outline" size="sm" className="bg-zinc-900/50 border-zinc-800 h-8 px-2.5 text-xs whitespace-nowrap">
+                            <Upload className="w-3.5 h-3.5 mr-1.5" /> Importar
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
 
           <AnimatePresence mode="wait">
