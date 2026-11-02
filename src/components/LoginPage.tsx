@@ -25,8 +25,8 @@ export default function LoginPage() {
         <Card className="w-[420px] border-zinc-800/50 bg-zinc-900/50 backdrop-blur-xl text-zinc-100 shadow-2xl">
           <CardHeader className="text-center pb-2">
             <div className="flex justify-center mb-4">
-              <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
-                <img src="https://i.imgur.com/8yhxfpq.png" className="w-8 h-8" />
+              <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 shrink-0">
+                <img src="https://i.imgur.com/8yhxfpq.png" className="w-8 h-8 shrink-0 object-contain aspect-square" alt="Shiro Logo" />
               </div>
             </div>
             <CardTitle className="text-2xl font-bold tracking-tight">Shiro Ticket</CardTitle>
