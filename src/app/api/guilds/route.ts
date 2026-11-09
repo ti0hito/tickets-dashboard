@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession, getUserGuilds } from "@/lib/auth";
+import { getEnv } from "@/lib/env";
 import axios from "axios";
 
 const DISCORD_API = "https://discord.com/api/v10";
-const PROD_TOKEN = "MTQ1Mjc2ODc3NzU4NTI5OTQ4Ng.GNs29R.BrJjLDlJ_1Rs2pEUGHCu0bOYPjPJh5Utso9NBY";
 
 // Cache bot guilds to prevent Rate Limits on the bot token
 let botGuildsPromiseCache: { promise: Promise<string[]>, expiresAt: number } | null = null;
 
 async function fetchAllBotGuilds(): Promise<string[]> {
-  const token = (process.env.TOKEN || PROD_TOKEN).trim();
+  const token = getEnv("TOKEN").trim();
   const allGuildIds: string[] = [];
   let afterId: string | null = null;
   let retryCount = 0;

@@ -12,5 +12,8 @@
   },
   "observability": {
     "enabled": true
+  },
+  "vars": {
+    "DISCORD_CLIENT_ID": "1452768777585299486"
   }
 }

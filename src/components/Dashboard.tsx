@@ -932,20 +932,72 @@ export default function Dashboard({ user }: { user: any }) {
   };
 
   const handleDeploy = async () => {
+    const payload = { ...config, guildId: config.guildId || selectedGuildId };
+
+    if (!payload.guildId) {
+      toast.error("Erro interno: guildId está vazio. Tente recarregar a página.");
+      return;
+    }
+    if (!payload.panelId) {
+      toast.error("O ID do Painel é obrigatório.");
+      return;
+    }
+    if (!payload.channelId) {
+      toast.error("O Canal do Painel é obrigatório. Configure na aba Configurações.");
+      return;
+    }
+    if (!payload.transcriptChannelId) {
+      toast.error("O Canal de Transcripts é obrigatório. Configure na aba Configurações.");
+      return;
+    }
+
     setIsSending(true);
     try {
+      // 1. Salva automaticamente as alterações no banco antes de enviar
+      const saveRes = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!saveRes.ok) {
+        const saveErr = await saveRes.json().catch(() => ({}));
+        toast.error(saveErr.error || "Erro ao salvar antes de enviar.");
+        setIsSending(false);
+        return;
+      }
+
+      const savedConfig = await saveRes.json();
+      setPanels((prev) => {
+        const index = prev.findIndex((p) => p.panelId === savedConfig.panelId);
+        if (index !== -1) {
+          const newList = [...prev];
+          newList[index] = savedConfig;
+          return newList;
+        }
+        return [...prev, savedConfig];
+      });
+      setConfig(savedConfig);
+
+      // 2. Envia o painel com o messageMode explicitamente informado
       const res = await fetch("/api/deploy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ guildId: selectedGuildId, panelId: selectedPanelId })
+        body: JSON.stringify({
+          guildId: payload.guildId,
+          panelId: payload.panelId,
+          messageMode: savedConfig.messageMode || config.messageMode || "embed",
+        }),
       });
+
+      const deployData = await res.json().catch(() => ({}));
       if (res.ok) {
         toast.success("Painel enviado para o Discord!");
       } else {
-        toast.error("Erro ao enviar painel.");
+        toast.error(deployData.error || "Erro ao enviar painel para o Discord.");
       }
-    } catch (error) {
-      toast.error("Erro ao conectar com o bot.");
+    } catch (error: any) {
+      toast.error("Erro ao conectar com o bot: " + (error?.message || ""));
     } finally {
       setIsSending(false);
     }
@@ -1270,8 +1322,8 @@ export default function Dashboard({ user }: { user: any }) {
                     toast.success('Formato ativo: Embed Clássico');
                   }}
                   className={cn(
-                    "px-3 py-1 text-xs rounded-md font-medium transition-all flex items-center gap-1.5",
-                    config.messageMode !== 'v2' ? "bg-zinc-800 text-white shadow-sm" : "text-zinc-400 hover:text-white"
+                    "px-3 py-1 text-xs rounded-md font-medium transition-all flex items-center gap-1.5 cursor-pointer",
+                    config.messageMode !== 'v2' ? "bg-zinc-800 text-white shadow-sm" : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
                   )}
                 >
                   <Palette className="w-3.5 h-3.5" /> Embed Clássico
@@ -1287,8 +1339,8 @@ export default function Dashboard({ user }: { user: any }) {
                     toast.success('Formato ativo: Mensagem V2');
                   }}
                   className={cn(
-                    "px-3 py-1 text-xs rounded-md font-medium transition-all flex items-center gap-1.5",
-                    config.messageMode === 'v2' ? "bg-indigo-600 text-white shadow-sm" : "text-zinc-400 hover:text-white"
+                    "px-3 py-1 text-xs rounded-md font-medium transition-all flex items-center gap-1.5 cursor-pointer",
+                    config.messageMode === 'v2' ? "bg-indigo-600 text-white shadow-sm" : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
                   )}
                 >
                   <Blocks className="w-3.5 h-3.5" /> Mensagem V2
@@ -1422,39 +1474,37 @@ export default function Dashboard({ user }: { user: any }) {
 
                   {/* Desktop Navigation (>= md) */}
                   <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 w-full">
-                    <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-zinc-900/50 border border-zinc-800 p-1 rounded-xl shrink-0 w-fit max-w-full">
-                      <div className="overflow-x-auto no-scrollbar max-w-full">
-                        <TabsList className="bg-transparent border-none gap-0.5 h-9 p-0 flex">
-                          <TabsTrigger value="embed" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                            <Palette className="w-3.5 h-3.5 mr-1.5" /> Embed
-                            {config.messageMode !== 'v2' && (
-                              <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
-                                Ativo
-                              </span>
-                            )}
-                          </TabsTrigger>
-                          <TabsTrigger value="v2" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                            <Blocks className="w-3.5 h-3.5 mr-1.5" /> Mensagem V2
-                            {config.messageMode === 'v2' && (
-                              <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
-                                Ativo
-                              </span>
-                            )}
-                          </TabsTrigger>
-                          <TabsTrigger value="categories" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                            <Layout className="w-3.5 h-3.5 mr-1.5" /> Categorias
-                          </TabsTrigger>
-                          <TabsTrigger value="ticket" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                            <Ticket className="w-3.5 h-3.5 mr-1.5" /> Ticket
-                          </TabsTrigger>
-                          <TabsTrigger value="custom-actions" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                            <Bot className="w-3.5 h-3.5 mr-1.5" /> Botões Custom
-                          </TabsTrigger>
-                          <TabsTrigger value="settings" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap">
-                            <Settings className="w-3.5 h-3.5 mr-1.5" /> Configurações
-                          </TabsTrigger>
-                        </TabsList>
-                      </div>
+                    <Tabs value={activeTab} onValueChange={setActiveTab} className="bg-zinc-900/50 border border-zinc-800 p-1 rounded-xl shrink-0 w-fit">
+                      <TabsList className="bg-transparent border-none gap-0.5 h-9 p-0 flex">
+                        <TabsTrigger value="embed" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap cursor-pointer hover:bg-zinc-800/60 hover:text-white transition-all">
+                          <Palette className="w-3.5 h-3.5 mr-1.5" /> Embed
+                          {config.messageMode !== 'v2' && (
+                            <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
+                              Ativo
+                            </span>
+                          )}
+                        </TabsTrigger>
+                        <TabsTrigger value="v2" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap cursor-pointer hover:bg-zinc-800/60 hover:text-white transition-all">
+                          <Blocks className="w-3.5 h-3.5 mr-1.5" /> Mensagem V2
+                          {config.messageMode === 'v2' && (
+                            <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
+                              Ativo
+                            </span>
+                          )}
+                        </TabsTrigger>
+                        <TabsTrigger value="categories" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap cursor-pointer hover:bg-zinc-800/60 hover:text-white transition-all">
+                          <Layout className="w-3.5 h-3.5 mr-1.5" /> Categorias
+                        </TabsTrigger>
+                        <TabsTrigger value="ticket" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap cursor-pointer hover:bg-zinc-800/60 hover:text-white transition-all">
+                          <Ticket className="w-3.5 h-3.5 mr-1.5" /> Ticket
+                        </TabsTrigger>
+                        <TabsTrigger value="custom-actions" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap cursor-pointer hover:bg-zinc-800/60 hover:text-white transition-all">
+                          <Bot className="w-3.5 h-3.5 mr-1.5" /> Botões Custom
+                        </TabsTrigger>
+                        <TabsTrigger value="settings" className="data-[state=active]:bg-zinc-800 data-[state=active]:text-white h-9 px-3 font-heading text-xs sm:text-sm whitespace-nowrap cursor-pointer hover:bg-zinc-800/60 hover:text-white transition-all">
+                          <Settings className="w-3.5 h-3.5 mr-1.5" /> Configurações
+                        </TabsTrigger>
+                      </TabsList>
                     </Tabs>
 
                     <div className="flex items-center gap-1.5 shrink-0 ml-auto">

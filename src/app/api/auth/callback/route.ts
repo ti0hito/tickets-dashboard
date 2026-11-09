@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import axios from "axios";
 import { encrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
+import { getEnv } from "@/lib/env";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -12,7 +15,7 @@ export async function GET(request: NextRequest) {
   const protocol = host?.includes("localhost") || host?.includes("127.0.0.1") ? "http" : "https";
   const origin = `${protocol}://${host}`;
   
-  let redirectUri = process.env.NEXT_PUBLIC_DISCORD_REDIRECT_URI || process.env.DISCORD_REDIRECT_URI;
+  let redirectUri = getEnv("NEXT_PUBLIC_DISCORD_REDIRECT_URI") || getEnv("DISCORD_REDIRECT_URI");
   if (redirectUri && redirectUri.includes(" #")) {
     redirectUri = redirectUri.split(" #")[0].trim(); // Clean up comments if any
   }
@@ -24,10 +27,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/", origin));
   }
 
+  const clientId = getEnv("DISCORD_CLIENT_ID", "1452768777585299486");
+  const clientSecret = getEnv("DISCORD_CLIENT_SECRET");
+
   try {
     const params = new URLSearchParams({
-      client_id: process.env.DISCORD_CLIENT_ID!,
-      client_secret: process.env.DISCORD_CLIENT_SECRET!,
+      client_id: clientId,
+      client_secret: clientSecret,
       grant_type: "authorization_code",
       code,
       redirect_uri: redirectUri,

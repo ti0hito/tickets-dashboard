@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getEnv } from "@/lib/env";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const clientId = process.env.DISCORD_CLIENT_ID;
+  const clientId = getEnv("DISCORD_CLIENT_ID", "1452768777585299486");
   
   // Try to use the env variable first, then fallback to dynamic
-  let redirectUri = process.env.NEXT_PUBLIC_DISCORD_REDIRECT_URI || process.env.DISCORD_REDIRECT_URI;
+  let redirectUri = getEnv("NEXT_PUBLIC_DISCORD_REDIRECT_URI") || getEnv("DISCORD_REDIRECT_URI");
   if (redirectUri && redirectUri.includes(" #")) {
     redirectUri = redirectUri.split(" #")[0].trim(); // Clean up comments if any
   }

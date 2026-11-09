@@ -1,20 +1,23 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { getEnv } from "@/lib/env";
 
-const secretKey = "secret"; // In production, use process.env.JWT_SECRET
-const key = new TextEncoder().encode(process.env.JWT_SECRET || secretKey);
+function getKey() {
+  const secret = getEnv("JWT_SECRET", "secret");
+  return new TextEncoder().encode(secret);
+}
 
 export async function encrypt(payload: any) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("24h")
-    .sign(key);
+    .sign(getKey());
 }
 
 export async function decrypt(input: string): Promise<any> {
-  const { payload } = await jwtVerify(input, key, {
+  const { payload } = await jwtVerify(input, getKey(), {
     algorithms: ["HS256"],
   });
   return payload;

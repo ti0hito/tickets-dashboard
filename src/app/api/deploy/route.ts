@@ -4,8 +4,9 @@ import { TicketConfig } from "@/models/TicketConfig";
 import { getSession, checkGuildAccess } from "@/lib/auth";
 import { normalizeMessage, toDiscordPayload, validateMessage } from "discord-builder/core";
 import { validateTicketV2 } from "@/lib/ticketV2";
+import { getEnv } from "@/lib/env";
 
-const TOKEN = process.env.TOKEN;
+let TOKEN = getEnv("TOKEN");
 
 function trunc(s: any, max: number) {
   const str = String(s || "");
@@ -39,7 +40,8 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { guildId, panelId = "main" } = await request.json();
+  const { guildId, panelId = "main", messageMode: requestedMode } = await request.json();
+  TOKEN = TOKEN || getEnv("TOKEN");
 
   if (!guildId || !TOKEN) {
     return NextResponse.json({ error: "Missing guildId or token" }, { status: 400 });
@@ -55,7 +57,12 @@ export async function POST(request: Request) {
     }
 
     // Formato Components V2: publica a mensagem montada no builder (sem embed).
-    if (config.messageMode === "v2") {
+    const activeMode = requestedMode || config.messageMode || "embed";
+    if (requestedMode && config.messageMode !== requestedMode) {
+      config.messageMode = requestedMode;
+      await TicketConfig.updateOne({ guildId, panelId }, { $set: { messageMode: requestedMode } });
+    }
+    if (activeMode === "v2") {
       const message = normalizeMessage(config.messageV2);
       const issues = validateMessage(message);
       if (issues.length) {
@@ -102,6 +109,10 @@ export async function POST(request: Request) {
       description: trunc(config.embedDescription, 4096),
       color: parseColor(config.embedColor),
     };
+
+    if (!embed.title && !embed.description && !embed.image && !embed.thumbnail) {
+      embed.description = "Selecione uma opção abaixo para abrir um ticket.";
+    }
 
     if (config.embedAuthorName) {
       embed.author = {
